@@ -44,38 +44,47 @@ const OUTFIT_ART = {
 
 // Doodle-sticker monkey: chunky brown outlines, peanut face, dot eyes, little "ω" mouth.
 const D_INK = '#5A3626', D_FUR = '#A9714B', D_FUR2 = '#8E5B3A', D_FACE = '#F5E1C4', D_PINK = '#F2A69C';
-const FURG = `<defs><radialGradient id="mkf" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#C38D62"/><stop offset="1" stop-color="#93603E"/></radialGradient></defs>`;
+const FURG = `<defs>
+  <radialGradient id="mkf" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#C99668"/><stop offset=".65" stop-color="#A9744C"/><stop offset="1" stop-color="#8A5A3B"/></radialGradient>
+  <radialGradient id="mkc" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#FCEBD5"/><stop offset="1" stop-color="#EBC9A3"/></radialGradient>
+  <radialGradient id="mkb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F49A90" stop-opacity=".85"/><stop offset="1" stop-color="#F49A90" stop-opacity="0"/></radialGradient>
+</defs>`;
+const EDGE = '#7A4B32', LIMB = '#A06A45';
 const FURF = 'url(#mkf)';
 const ol = (w = 5) => `stroke="${D_INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 // limb drawn as a fat outlined stroke
-const limb = (d, w = 15) => `<path d="${d}" stroke="${D_INK}" stroke-width="${w + 7}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#A87048" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+const limb = (d, w = 15) => `<path d="${d}" stroke="${EDGE}" stroke-width="${w + 3}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${LIMB}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
 
 // The head, in its own coordinates: centre 100,100, about 58 wide each side, top of the tuft near y 30.
+const soft = (w = 2) => `stroke="${EDGE}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const eye = (x, y, r = 10) => `<ellipse cx="${x}" cy="${y}" rx="${r * .92}" ry="${r}" fill="#2B1B16"/><circle cx="${x + r * .35}" cy="${y - r * .4}" r="${r * .36}" fill="#fff"/><circle cx="${x - r * .35}" cy="${y + r * .35}" r="${r * .16}" fill="#fff" opacity=".9"/>`;
+const arc = (x, y) => `<path d="M${x - 9} ${y + 2}q9-11 18 0" stroke="#2B1B16" stroke-width="4.5" stroke-linecap="round" fill="none"/>`;
 export function monkeyHead(mood = 'happy', extra = '') {
   const eyes = {
-    happy: `<path d="M74 99q8-10 16 0M110 99q8-10 16 0" ${ol(5)} fill="none"/>`,
-    okay: `<circle cx="82" cy="97" r="6" fill="${D_INK}"/><circle cx="118" cy="97" r="6" fill="${D_INK}"/><circle cx="84" cy="95" r="2" fill="#fff"/><circle cx="120" cy="95" r="2" fill="#fff"/>`,
-    sad: `<circle cx="82" cy="99" r="5.5" fill="${D_INK}"/><circle cx="118" cy="99" r="5.5" fill="${D_INK}"/><circle cx="84" cy="97" r="1.8" fill="#fff"/><circle cx="120" cy="97" r="1.8" fill="#fff"/>
-          <path d="M72 86l14 3M128 86l-14 3" ${ol(4)}/><path d="M126 108q-4 8 0 11 4-3 0-11Z" fill="#C1DBE8" stroke="#8FB8CF" stroke-width="1.5"/>`,
-    sleep: `<path d="M74 97q8 7 16 0M110 97q8 7 16 0" ${ol(5)} fill="none"/>`,
-    look: `<circle cx="78" cy="97" r="6" fill="${D_INK}"/><circle cx="114" cy="97" r="6" fill="${D_INK}"/><circle cx="80" cy="95" r="2" fill="#fff"/><circle cx="116" cy="95" r="2" fill="#fff"/>`,
+    happy: eye(79, 102, 12) + eye(121, 102, 12),
+    okay: eye(79, 102, 11) + eye(121, 102, 11),
+    sad: eye(79, 104, 10.5) + eye(121, 104, 10.5) + `<path d="M68 88l14 4M132 88l-14 4" stroke="#2B1B16" stroke-width="3.5" stroke-linecap="round"/><path d="M128 114q-4 8 0 11 4-3 0-11Z" fill="#C1DBE8" stroke="#8FB8CF" stroke-width="1.5"/>`,
+    sleep: `<path d="M71 100q9 8 18 0M111 100q9 8 18 0" stroke="#2B1B16" stroke-width="4.5" stroke-linecap="round" fill="none"/>`,
+    joy: arc(80, 100) + arc(120, 100),
+    look: eye(75, 102, 12) + eye(113, 102, 12),
   }[mood] || '';
   const mouth = {
-    happy: `<path d="M89 125q5.5 9 11 0 5.5 9 11 0" ${ol(4.5)} fill="none"/>`,
-    okay: `<path d="M90 126q5 6 10 0 5 6 10 0" ${ol(4)} fill="none"/>`,
-    sad: `<path d="M91 131q9-8 18 0" ${ol(4.5)} fill="none"/>`,
-    sleep: `<ellipse cx="100" cy="128" rx="4" ry="4.5" fill="${D_INK}"/>`,
-    look: `<path d="M86 126q5 6 10 0 5 6 10 0" ${ol(4)} fill="none"/>`,
+    happy: `<path d="M88 124q12 13 24 0" stroke="#2B1B16" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
+    joy: `<path d="M88 123q12 13 24 0" stroke="#2B1B16" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
+    okay: `<path d="M92 126q8 6 16 0" stroke="#2B1B16" stroke-width="3.2" stroke-linecap="round" fill="none"/>`,
+    sad: `<path d="M92 131q8-7 16 0" stroke="#2B1B16" stroke-width="3.2" stroke-linecap="round" fill="none"/>`,
+    sleep: `<ellipse cx="100" cy="128" rx="3.5" ry="4" fill="#2B1B16"/>`,
+    look: `<path d="M86 125q9 9 18 0" stroke="#2B1B16" stroke-width="3.2" stroke-linecap="round" fill="none"/>`,
   }[mood] || '';
   return `
-    <circle cx="45" cy="104" r="19" fill="${FURF}" ${ol()}/><circle cx="47" cy="104" r="10" fill="${D_FACE}"/>
-    <circle cx="155" cy="104" r="19" fill="${FURF}" ${ol()}/><circle cx="153" cy="104" r="10" fill="${D_FACE}"/>
-    <path d="M98 46c-6-12 6-18 9-8 4-8 15-4 9 7" fill="${FURF}" ${ol(4.5)}/>
-    <path d="M100 44c34 0 57 24 57 57 0 33-24 55-57 55s-57-22-57-55c0-33 23-57 57-57Z" fill="${FURF}" ${ol()}/>
-    <path d="M100 76c9-13 37-13 41 9 3 17-6 25-11 31 11 13 0 34-30 34s-41-21-30-34c-5-6-14-14-11-31 4-22 32-22 41-9Z" fill="${D_FACE}" ${ol(3.5)}/>
-    <ellipse cx="70" cy="117" rx="8" ry="5" fill="${D_PINK}" opacity=".8"/><ellipse cx="130" cy="117" rx="8" ry="5" fill="${D_PINK}" opacity=".8"/>
+    <circle cx="44" cy="106" r="20" fill="${FURF}" ${soft()}/><circle cx="46" cy="106" r="12" fill="url(#mkc)"/>
+    <circle cx="156" cy="106" r="20" fill="${FURF}" ${soft()}/><circle cx="154" cy="106" r="12" fill="url(#mkc)"/>
+    <path d="M97 48c-5-12 5-17 8-8 4-8 13-5 9 5" fill="${FURF}" ${soft()}/>
+    <path d="M100 44c34 0 58 24 58 58 0 33-25 56-58 56s-58-23-58-56c0-34 24-58 58-58Z" fill="${FURF}" ${soft()}/>
+    <path d="M100 80c10-14 40-14 44 10 3 16-5 24-10 30 9 14-3 32-34 32s-43-18-34-32c-5-6-13-14-10-30 4-24 34-24 44-10Z" fill="url(#mkc)"/>
+    <ellipse cx="68" cy="120" rx="12" ry="8" fill="url(#mkb)"/><ellipse cx="132" cy="120" rx="12" ry="8" fill="url(#mkb)"/>
     ${eyes}
-    <circle cx="96" cy="114" r="1.8" fill="${D_INK}"/><circle cx="104" cy="114" r="1.8" fill="${D_INK}"/>
+    <ellipse cx="100" cy="114" rx="4" ry="2.6" fill="#8A5A3B"/>
     ${mouth}${extra}`;
 }
 
@@ -87,26 +96,26 @@ export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
     return `<svg class="monkey-svg baby" viewBox="0 0 200 230" aria-label="Baby monkey">${FURG}
       <ellipse cx="100" cy="216" rx="64" ry="9" fill="rgba(67,48,46,.12)"/>
       <g transform="translate(22 26) scale(.78)">${monkeyHead(mood, wear)}</g>
-      <circle cx="66" cy="148" r="11" fill="${FURF}" ${ol(4.5)}/><circle cx="134" cy="148" r="11" fill="${FURF}" ${ol(4.5)}/>
+      <circle cx="66" cy="148" r="11" fill="${FURF}" ${soft()}/><circle cx="134" cy="148" r="11" fill="${FURF}" ${soft()}/>
       <path d="M30 152l16-14 14 16 16-18 16 18 16-18 16 18 16-18 14 16 16-14c6 32-10 58-70 58S24 184 30 152Z" fill="#FFF8E0" stroke="${BUTTER_2}" stroke-width="5" stroke-linejoin="round"/>
       <circle cx="68" cy="184" r="9" fill="${BLUE}"/><circle cx="134" cy="178" r="12" fill="${BLUE}"/>
     </svg>`;
   }
   // lanky baby-monkey proportions: smallish head, slim bean body, long thin arms and legs
   const s = stage === 'kid' ? 0.88 : 1;
-  const flower = stage === 'grown' && !wear ? FLOWER : '';
+  const flower = '';
   const wave = mood === 'happy';
   const rightArm = wave ? limb('M124 124c12 6 20-4 24-22 2-8 4-14 6-20', 8) +
-      `<g transform="translate(155 76) rotate(14)"><rect x="-6" y="-14" width="5" height="16" rx="2.5" fill="#A87048" ${ol(2.5)}/><rect x="1" y="-14" width="5" height="16" rx="2.5" fill="#A87048" ${ol(2.5)}/><circle cx="0" cy="3" r="7" fill="#A87048" ${ol(2.5)}/></g>`
-    : limb('M124 124c10 10 14 30 12 50', 8) + `<circle cx="136" cy="178" r="6.5" fill="#A87048" ${ol(2.5)}/>`;
+      `<g transform="translate(155 76) rotate(14)"><rect x="-6" y="-14" width="5" height="16" rx="2.5" fill="${LIMB}" ${soft(1.5)}/><rect x="1" y="-14" width="5" height="16" rx="2.5" fill="${LIMB}" ${soft(1.5)}/><circle cx="0" cy="3" r="7" fill="${LIMB}" ${soft(1.5)}/></g>`
+    : limb('M124 124c10 10 14 30 12 50', 8) + `<circle cx="136" cy="178" r="6.5" fill="${LIMB}" ${soft(1.5)}/>`;
   return `<svg class="monkey-svg ${stage}" viewBox="0 0 200 260" aria-label="Monkey">${FURG}
     <ellipse cx="100" cy="250" rx="50" ry="7" fill="rgba(67,48,46,.12)"/>
     <g transform="translate(${100 - 100 * s} ${260 - 260 * s}) scale(${s})">
       ${limb('M114 192c30 10 52-4 50-26-2-14-16-14-18-4', 6)}
       ${limb('M92 186c-4 18-10 30-12 54', 9)}${limb('M108 186c4 18 10 30 12 54', 9)}
-      <ellipse cx="76" cy="243" rx="11" ry="6" fill="#A87048" ${ol(2.5)}/><ellipse cx="124" cy="243" rx="11" ry="6" fill="#A87048" ${ol(2.5)}/>
-      <path d="M100 116c-16 0-24 15-24 37 0 24 9 39 24 39s24-15 24-39c0-22-8-37-24-37Z" fill="${FURF}" ${ol(3.5)}/>
-      ${limb('M76 124c-10 10-14 30-12 50', 8)}<circle cx="64" cy="178" r="6.5" fill="#A87048" ${ol(2.5)}/>
+      <ellipse cx="76" cy="243" rx="11" ry="6" fill="${LIMB}" ${soft(1.5)}/><ellipse cx="124" cy="243" rx="11" ry="6" fill="${LIMB}" ${soft(1.5)}/>
+      <path d="M100 116c-16 0-24 15-24 37 0 24 9 39 24 39s24-15 24-39c0-22-8-37-24-37Z" fill="${FURF}" ${soft()}/>
+      ${limb('M76 124c-10 10-14 30-12 50', 8)}<circle cx="64" cy="178" r="6.5" fill="${LIMB}" ${soft(1.5)}/>
       ${rightArm}
       <g transform="translate(36 10) scale(.64)">${monkeyHead(mood, wear + flower)}</g>
     </g>
@@ -117,8 +126,8 @@ export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
 export function kissSVG() {
   return `<svg class="kiss-svg" viewBox="0 0 250 190" aria-label="Two monkeys cheek to cheek">${FURG}
     <ellipse cx="128" cy="180" rx="96" ry="8" fill="rgba(67,48,46,.12)"/>
-    <g transform="translate(-6 0) scale(1.02)">${monkeyHead('happy')}</g>
-    <g transform="translate(106 38) scale(.8)">${monkeyHead('look', FLOWER)}</g>
+    <g transform="translate(-6 0) scale(1.02)">${monkeyHead('joy')}</g>
+    <g transform="translate(106 38) scale(.8)">${monkeyHead('joy')}</g>
     <path d="M150 34c-7-5-11-8-11-12a5 5 0 0 1 11-2 5 5 0 0 1 11 2c0 4-4 7-11 12Z" fill="${D_PINK}" stroke="${D_INK}" stroke-width="2.5"/>
     <path d="M172 18c-4-3-6-4.5-6-6.5a2.8 2.8 0 0 1 6-1.2 2.8 2.8 0 0 1 6 1.2c0 2-2 3.5-6 6.5Z" fill="${D_PINK}" stroke="${D_INK}" stroke-width="2"/>
   </svg>`;
