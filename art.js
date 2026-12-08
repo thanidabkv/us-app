@@ -101,62 +101,92 @@ const FLOWER = `<g transform="translate(146 58)">${[0, 72, 144, 216, 288].map((a
 
 // Mochi is the Gemini plush picture; outfits and sleepy eyes are drawn on top of it.
 const PICS = {
-  mochi:  { src: 'assets/mochi-blank.webp',  w: 344, h: 347, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-46 -59) scale(2.17)' },
-  mochi2: { src: 'assets/mochi2-blank.webp', w: 296, h: 296, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
+  mochi:  { src: 'assets/mochi-px.webp',  w: 340, h: 340, eyes: [[118, 160], [220, 160]], er: 19, head: 'translate(-46 -59) scale(2.17)' },
+  mochi2: { src: 'assets/mochi2-px.webp', w: 290, h: 290, eyes: [[103, 138], [188, 138]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
 };
 const SKIN = '#F2D3AE';
 // Doodle faces drawn on the blank plush face: dot eyes, ω mouth, little brows.
 const INKF = '#2A1C17';
 function doodleFace(p, mood) {
   const [[lx, ly], [rx]] = p.eyes, u = (rx - lx) / 2, cx = (lx + rx) / 2, y = ly + u * .08;
-  const w = u * .11, line = (d) => `<path d="${d}" stroke="${INKF}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  const w = u * .13, line = (d) => `<path d="${d}" stroke="${INKF}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   const dot = (x, yy, r = u * .16) => `<circle cx="${x}" cy="${yy}" r="${r}" fill="${INKF}"/>`;
   const my = y + u * .6, mw = u * .23;
   const omega = (s = 1) => line(`M${cx - mw * 2 * s} ${my}q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0`);
   const brows = (tilt = 0) => line(`M${lx - u * .22} ${y - u * .42 + tilt}l${u * .36} ${-tilt * 1.4}M${rx + u * .22} ${y - u * .42 + tilt}l${-u * .36} ${-tilt * 1.4}`);
+  const blush = (k = 1) => [lx - u * .3, rx + u * .3].map((x) => `<ellipse cx="${x}" cy="${y + u * .62}" rx="${u * .26}" ry="${u * .15}" fill="#F0A9A0" opacity="${.75 * k}"/>`).join('');
+  const spiral = () => [lx - u * .3, rx + u * .3].map((x) => {
+    let d = ''; for (let i = 0; i <= 26; i++) { const t = i / 26 * Math.PI * 3.6, r = u * .03 + u * .2 * i / 26; d += `${i ? 'L' : 'M'}${(x + Math.cos(t) * r).toFixed(1)} ${(y + u * .62 + Math.sin(t) * r * .8).toFixed(1)}`; }
+    return `<path d="${d}" stroke="#E58C88" stroke-width="${w * .8}" fill="none" stroke-linecap="round"/>`; }).join('');
+  const squint = () => line(`M${lx - u * .18} ${y - u * .16}l${u * .3} ${u * .16}l${-u * .3} ${u * .16}M${rx + u * .18} ${y - u * .16}l${-u * .3} ${u * .16}l${u * .3} ${u * .16}`);
+  const closedU = () => line(`M${lx - u * .2} ${y - u * .04}q${u * .2} ${u * .24} ${u * .4} 0M${rx - u * .2} ${y - u * .04}q${u * .2} ${u * .24} ${u * .4} 0`);
+  const flat = () => line(`M${lx - u * .22} ${y}h${u * .44}M${rx - u * .22} ${y}h${u * .44}`);
+  const tears = [[lx - u * .15, -1], [rx + u * .15, 1]].map(([x, sd]) => `<path d="M${x} ${y + u * .05}c${sd * u * .3} ${-u * .1} ${sd * u * .8} ${u * .05} ${sd * u * 1.1} ${u * .2}c${-sd * u * .15} ${u * .02} ${-sd * u * .25} ${u * .08} ${-sd * u * .3} ${u * .16}c${-sd * u * .1} ${-u * .04} ${-sd * u * .25} ${-u * .02} ${-sd * u * .35} ${u * .08}c${-sd * u * .1} ${-u * .1} ${-sd * u * .3} ${-u * .2} ${-sd * u * .45} ${-u * .44}Z" fill="#BFE0F0" stroke="#7FB4CF" stroke-width="${w * .3}" stroke-linejoin="round" transform="translate(${x} ${y}) scale(1.7) translate(${-x} ${-y})"/>`).join('');
   const faces = {
-    happy: dot(lx, y) + dot(rx, y) + omega(),
+    happy: dot(lx, y) + dot(rx, y) + omega() + blush(.6),
     okay: dot(lx, y) + dot(rx, y) + line(`M${cx - mw * 1.2} ${my + u * .04}h${mw * 2.4}`),
     sad: dot(lx, y + u * .04) + dot(rx, y + u * .04) + brows(u * .12) + line(`M${cx - mw * 1.6} ${my + u * .14}q${mw * 1.6} ${-mw * 1.5} ${mw * 3.2} 0`)
       + `<path d="M${rx + u * .05} ${y + u * .22}q${-u * .1} ${u * .22} 0 ${u * .3}q${u * .1} ${-u * .08} 0 ${-u * .3}Z" fill="#9FC9E0"/>`,
+    cry: squint() + tears + `<rect x="${cx - u * .14}" y="${my - u * .12}" width="${u * .28}" height="${u * .34}" rx="${u * .1}" fill="#fff" stroke="${INKF}" stroke-width="${w}"/>`,
     sleep: line(`M${lx - u * .2} ${y}h${u * .4}M${rx - u * .2} ${y}h${u * .4}`) + `<ellipse cx="${cx}" cy="${my + u * .06}" rx="${u * .08}" ry="${u * .1}" fill="${INKF}"/>`,
-    joy: line(`M${lx - u * .2} ${y + u * .08}l${u * .2} ${-u * .16}l${u * .2} ${u * .16}M${rx - u * .2} ${y + u * .08}l${u * .2} ${-u * .16}l${u * .2} ${u * .16}`) + omega(1.15),
+    joy: line(`M${lx - u * .2} ${y + u * .08}l${u * .2} ${-u * .16}l${u * .2} ${u * .16}M${rx - u * .2} ${y + u * .08}l${u * .2} ${-u * .16}l${u * .2} ${u * .16}`) + omega(1.15) + blush(),
     look: dot(lx - u * .12, y) + dot(rx - u * .12, y) + omega(.9),
+    love: closedU() + omega() + blush(),
+    squee: squint() + omega(1.1) + spiral(),
+    content: flat() + omega(1.1) + spiral(),
+    wink: dot(lx, y) + line(`M${rx + u * .18} ${y - u * .14}l${-u * .3} ${u * .14}l${u * .3} ${u * .14}`) + line(`M${lx - u * .25} ${y - u * .38}l${u * .3} ${u * .08}`) + omega() + blush(.7),
+    drool: dot(lx, y) + dot(rx, y) + omega() + `<path d="M${cx + mw * 1.2} ${my + u * .12}q${-u * .07} ${u * .2} 0 ${u * .3}q${u * .07} ${-u * .1} 0 ${-u * .3}Z" fill="#BFE0F0" stroke="#7FB4CF" stroke-width="${w * .45}"/>`,
   };
   return faces[mood] || faces.happy;
 }
 
-function picSVG(key, mood, outfit, cls, extra = '', size = 1) {
+const HEART = (x, y, k, c = '#F08A82') => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 9C-7 4-10 0-10-4a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 8-10 13Z" fill="${c}" stroke="#7A4B4B" stroke-width="1.6" stroke-linejoin="round"/>`;
+function propSVG(p, prop) {
+  if (!prop) return '';
+  if (prop === 'heart') return HEART(p.w * .92, p.h * .4, p.w / 150) + HEART(p.w * .99, p.h * .27, p.w / 300, '#F7B3AC');
+  if (prop === 'confetti') return [[.08, .1, '#F2C14E', 20], [.88, .05, '#8FC7E8', -30], [.18, -.08, '#F08A82', 45], [.8, .3, '#A8D98A', 10], [.04, .42, '#C9A3E6', -20], [.94, .55, '#F2C14E', 60], [.6, -.1, '#8FC7E8', 30], [.3, .5, '#F08A82', -40]]
+    .map(([x, y, c, r]) => `<rect x="${p.w * x}" y="${p.h * y}" width="${p.w * .045}" height="${p.w * .025}" fill="${c}" transform="rotate(${r} ${p.w * x} ${p.h * y})"/>`).join('');
+  if (SOFT[prop]) { const k = p.w * .3; return `<svg x="${p.w * .14}" y="${p.h * .64}" width="${k}" height="${k}" viewBox="0 0 48 48">${SOFT[prop]}</svg>`; }
+  return '';
+}
+
+function picSVG(key, mood, outfit, cls, extra = '', size = 1, prop = '') {
   const p = PICS[key], wear = OUTFIT_ART[outfit] || '';
+  extra += propSVG(p, prop);
   const F = PICS.mochi, fw = F.w, fh = F.h, s = (fh / p.h) * size, ox = (fw - p.w * s) / 2, oy = fh - p.h * s;
   const sleepy = doodleFace(p, mood);
   return `<svg class="monkey-svg ${cls}" viewBox="0 -44 ${fw} ${fh + 64}" aria-label="Mochi">
     <ellipse cx="${fw / 2}" cy="${fh + 6}" rx="${p.w * s * .36}" ry="${p.w * s * .045}" fill="rgba(67,48,46,.12)"/>
     <g transform="translate(${ox} ${oy}) scale(${s})">
     <image href="${p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>
-    ${sleepy}<g transform="${p.head}">${wear}</g>${extra}</g></svg>`;
+    <filter id="pxf-${key}" filterUnits="userSpaceOnUse" x="0" y="-45" width="${p.w + 5}" height="${p.h + 120}"><feFlood x="2" y="-43" width="1" height="1"/><feComposite x="0" y="-45" width="5" height="5"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="2"/></filter>
+    <g filter="url(#pxf-${key})">${sleepy}<g transform="${p.head}">${wear}</g>${extra}</g></g></svg>`;
 }
 
-export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
+export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '', prop = '') {
   if (stage === 'baby') {
     const shell = `<defs><linearGradient id="egg-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF6"/><stop offset=".6" stop-color="#FBF1DC"/><stop offset="1" stop-color="#EBDDBF"/></linearGradient>
       <radialGradient id="egg-spot" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#DCEBF3"/><stop offset="1" stop-color="#A9CBDD"/></radialGradient></defs>
       <path d="M8 246l30-26 26 30 30-32 28 30 30-32 28 30 30-32 26 30 30-26c10 70-24 130-130 130S-2 316 8 246Z" fill="rgba(90,45,30,.16)" transform="translate(0 6)"/>
       <path d="M8 246l30-26 26 30 30-32 28 30 30-32 28 30 30-32 26 30 30-26c10 70-24 130-130 130S-2 316 8 246Z" fill="url(#egg-sh)"/>
       <ellipse cx="86" cy="316" rx="16" ry="12" fill="url(#egg-spot)"/><ellipse cx="206" cy="300" rx="20" ry="15" fill="url(#egg-spot)"/><ellipse cx="160" cy="352" rx="10" ry="7" fill="url(#egg-spot)"/>`;
-    return picSVG('mochi2', mood, outfit, 'baby', `<g transform="translate(30 31) scale(.8)">${shell}</g>`, .62);
+    return picSVG('mochi2', mood, outfit, 'baby', `<g transform="translate(30 31) scale(.8)">${shell}</g>`, .62, prop);
   }
-  return stage === 'kid' ? picSVG('mochi2', mood, outfit, 'kid', '', .74) : picSVG('mochi', mood, outfit, 'grown');
+  return stage === 'kid' ? picSVG('mochi2', mood, outfit, 'kid', '', .74, prop) : picSVG('mochi', mood, outfit, 'grown', '', 1, prop);
 }
 
-// Two monkeys squished cheek to cheek, for the "kiss first" card.
+// Two Mochis hugging cheek to cheek, for the "kiss first" card.
 export function kissSVG() {
-  return `<svg class="kiss-svg" viewBox="0 -30 506 500" aria-label="Two monkeys cheek to cheek">
-    <ellipse cx="253" cy="456" rx="190" ry="16" fill="rgba(67,48,46,.12)"/>
-    <image href="assets/hug.webp" x="0" y="0" width="506" height="451"/>
-    <path d="M272 10c-12-8-19-13-19-20a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 7-7 12-19 20Z" fill="#F2A69C" stroke="#7A4B32" stroke-width="3"/>
-    <path d="M310-12c-7-5-11-8-11-12a5 5 0 0 1 11-2 5 5 0 0 1 11 2c0 4-4 7-11 12Z" fill="#F2A69C" stroke="#7A4B32" stroke-width="2.5"/>
-  </svg>`;
+  const F = PICS.mochi, face = doodleFace(F, 'love');
+  return `<svg class="kiss-svg" viewBox="0 -60 570 450" aria-label="Two monkeys hugging">
+    <ellipse cx="285" cy="376" rx="210" ry="14" fill="rgba(67,48,46,.12)"/>
+    <image href="assets/hug2-px.webp" x="0" y="0" width="570" height="370"/>
+    <filter id="pxf-hug" filterUnits="userSpaceOnUse" x="0" y="-60" width="575" height="440"><feFlood x="2" y="-58" width="1" height="1"/><feComposite x="0" y="-60" width="5" height="5"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="2"/></filter>
+    <g filter="url(#pxf-hug)">
+      <g transform="translate(0 10) rotate(9 170 172)">${face}</g>
+      <g transform="translate(220 10) rotate(-9 170 172) translate(340 0) scale(-1 1)">${face}</g>
+      ${HEART(285, -30, 2.4)}${HEART(330, -52, 1.2, '#F7B3AC')}
+    </g></svg>`;
 }
 
 // Soft, shaded icons that match the plush Mochi (feed / play / cuddle and their bursts).

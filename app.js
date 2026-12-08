@@ -86,6 +86,8 @@ function petNow() {
 }
 const petLevel = (xp) => (xp >= 250 ? { stage: 'grown', label: 'All grown up', next: null } : xp >= 80 ? { stage: 'kid', label: 'Little monkey', next: 250 } : { stage: 'baby', label: 'Baby', next: 80 });
 const petMood = (p) => { const m = (p.hunger + p.happy) / 2; return m >= 65 ? 'happy' : m >= 35 ? 'okay' : 'sad'; };
+// The face Mochi shows when nothing is happening: drools when hungry, sobs when very sad.
+const faceFor = (p, mood) => (mood === 'sad' && p.happy < 20 ? 'cry' : p.hunger < 35 ? 'drool' : mood);
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const warmedToday = (p, id) => (p.lastWarm || {})[id] === dayKey();
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
@@ -352,7 +354,7 @@ function viewHome() {
 
     <div class="duo">
       <button class="tile-card pet-mini" data-act="tab" data-v="pet">
-        <span class="mini-art">${pet.stage === 'hatched' ? monkeySVG(petLevel(pet.xp).stage, isBedtime() ? 'sleep' : petMood(pet), pet.outfit) : eggSVG((Math.min(pet.warm.p1, PET_TARGET) + Math.min(pet.warm.p2, PET_TARGET)) / (PET_TARGET * 2))}</span>
+        <span class="mini-art">${pet.stage === 'hatched' ? monkeySVG(petLevel(pet.xp).stage, isBedtime() ? 'sleep' : faceFor(pet, petMood(pet)), pet.outfit) : eggSVG((Math.min(pet.warm.p1, PET_TARGET) + Math.min(pet.warm.p2, PET_TARGET)) / (PET_TARGET * 2))}</span>
         <b>${pet.stage === 'hatched' ? esc(pet.name || 'Our baby') : 'Our egg'}</b>
         <small>${pet.stage !== 'hatched' ? 'Warm it together' : pet.hunger < 35 ? 'Hungry!' : pet.happy < 35 ? 'Misses you' : 'Happy & loved'}</small>
       </button>
@@ -653,7 +655,7 @@ function viewPet() {
   const moodLine = mood === 'happy' ? `${esc(nm)} is so happy` : p.hunger < 35 ? `${esc(nm)} is hungry…` : p.happy < 35 ? `${esc(nm)} misses you` : `${esc(nm)} is doing okay`;
   return `
     <section class="pet-stage ${mood === 'sad' ? 'blue' : 'butter'}">
-      <button class="pet-art monkey bounce" data-act="pet-act" data-v="cuddle" aria-label="Tap to cuddle, or rub to pet">${monkeySVG(lv.stage, isBedtime() ? 'sleep' : ui.fx ? 'joy' : mood, p.outfit)}</button>${fx}
+      <button class="pet-art monkey bounce" data-act="pet-act" data-v="cuddle" aria-label="Tap to cuddle, or rub to pet">${monkeySVG(lv.stage, isBedtime() ? 'sleep' : ui.fx ? (ui.fx.r?.mood || 'joy') : faceFor(p, mood), p.outfit, isBedtime() ? '' : ui.fx?.r?.prop || '')}</button>${fx}
       <span class="pet-badge">${blob('burg', `<small>Day</small><b>${age + 1}</b>`)}</span>
     </section>
     <h2 class="pet-title"><button data-act="pet-rename">${esc(nm)}</button> <em>· ${lv.label.toLowerCase()}</em></h2>
@@ -1284,11 +1286,19 @@ document.addEventListener('click', (e) => {
 
 // ── pet care ────────────────────────────────────────────────
 let fxCount = 0;
-function burst(e) {
+function burst(e, r = null) {
   const n = ++fxCount;
-  ui.fx = { e, n };
+  ui.fx = { e, n, r };
   render();
-  setTimeout(() => { if (ui.fx?.n === n) { ui.fx = null; render(); } }, 1100);
+  setTimeout(() => { if (ui.fx?.n === n) { ui.fx = null; render(); } }, r ? 1900 : 1100);
+}
+// Sticker-style reactions Mochi makes when you care for it.
+const PLAY_REACTS = [{ mood: 'squee' }, { mood: 'wink' }, { mood: 'joy', prop: 'confetti' }];
+function reactionFor(kind, food) {
+  if (food) return { mood: 'content', prop: food.id };
+  if (kind === 'play') return PLAY_REACTS[fxCount % PLAY_REACTS.length];
+  if (kind === 'cuddle' || kind === 'pet') return { mood: 'love', prop: 'heart' };
+  return { mood: 'joy' };
 }
 function warmEgg() {
   const p = petNow();
@@ -1323,7 +1333,7 @@ function careFor(kind, foodId) {
     hunger: clamp(p.hunger + a.hunger), happy: clamp(p.happy + a.happy), xp, updatedAt: now,
     log: [{ by: ui.me, act: kind, at: now, ...(food ? { food: food.id } : {}) }, ...(p.log || [])].slice(0, 8),
   });
-  burst(a.emoji);
+  burst(a.emoji, reactionFor(kind, food));
   const after = petLevel(xp);
   if (after.stage !== before) setTimeout(() => toast(`${p.name || 'Your baby'} grew up! Now: ${after.label}`), 600);
 }
@@ -1355,7 +1365,7 @@ document.addEventListener('pointercancel', () => { stroke = null; });
 function petStroke() {
   const p = petNow();
   if (p.stage !== 'hatched') return;
-  burst(['heart', 'hearts', 'sparkle'][fxCount % 3]);
+  burst(['heart', 'hearts', 'sparkle'][fxCount % 3], reactionFor('pet'));
   const now = Date.now();
   if (now - lastPetSave < 800) return;
   lastPetSave = now;
