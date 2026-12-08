@@ -153,7 +153,7 @@ function propSVG(p, prop) {
   if (!prop) return '';
   const c = p.w / 2;
   if (prop === 'heart') return HEART(c + p.h * .46, p.h * .4, p.h / 150) + HEART(c + p.h * .54, p.h * .27, p.h / 300, '#F7B3AC');
-  if (prop === 'bananahat') { const k = p.h * .36; return `<svg x="${c - k * .5}" y="${-k * .44}" width="${k}" height="${k}" viewBox="0 0 48 48" overflow="visible"><g transform="rotate(-58 24 24)">${SOFT.banana}</g></svg>`; }
+  if (prop === 'bananahat') { const k = p.h * .36; return `<svg x="${c - k * .5}" y="${-k * .5}" width="${k}" height="${k}" viewBox="0 0 48 48" overflow="visible"><g transform="rotate(-6 24 24)">${SOFT.banana}</g></svg>`; }
   if (prop === 'confetti') return [[.08, .1, '#F2C14E', 20], [.88, .05, '#8FC7E8', -30], [.18, -.08, '#F08A82', 45], [.8, .3, '#A8D98A', 10], [.04, .42, '#C9A3E6', -20], [.94, .55, '#F2C14E', 60], [.6, -.1, '#8FC7E8', 30], [.3, .5, '#F08A82', -40]]
     .map(([x, y, col, r]) => `<rect x="${c + (x - .5) * p.h}" y="${p.h * y}" width="${p.h * .045}" height="${p.h * .025}" fill="${col}" transform="rotate(${r} ${c + (x - .5) * p.h} ${p.h * y})"/>`).join('');
   if (SOFT[prop]) { const k = p.h * .3; return `<svg x="${c - p.h * .44}" y="${p.h * .64}" width="${k}" height="${k}" viewBox="0 0 48 48">${SOFT[prop]}</svg>`; }
@@ -169,8 +169,7 @@ function picSVG(key, mood, outfit, cls, extra = '', size = 1, prop = '') {
     <ellipse cx="${fw / 2}" cy="${fh + 6}" rx="${p.w * s * .36}" ry="${p.w * s * .045}" fill="rgba(67,48,46,.12)"/>
     <g transform="translate(${ox} ${oy}) scale(${s})">
     <image href="${p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>
-    <filter id="pxf-${key}" filterUnits="userSpaceOnUse" x="0" y="-45" width="${p.w + 5}" height="${p.h + 120}"><feFlood x="1" y="-44" width="1" height="1"/><feComposite x="0" y="-45" width="3" height="3"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1"/></filter>
-    <g filter="url(#pxf-${key})">${sleepy}<g transform="${p.head}">${wear}</g>${extra}</g></g></svg>`;
+    <g shape-rendering="crispEdges">${sleepy}<g transform="${p.head}">${wear}</g>${extra}</g></g></svg>`;
 }
 
 export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '', prop = '') {
@@ -191,8 +190,7 @@ export function kissSVG() {
   return `<svg class="kiss-svg" viewBox="0 -60 630 450" aria-label="Two monkeys hugging">
     <ellipse cx="315" cy="376" rx="230" ry="14" fill="rgba(67,48,46,.12)"/>
     <image href="assets/hug2-px.webp" x="0" y="0" width="630" height="372"/>
-    <filter id="pxf-hug" filterUnits="userSpaceOnUse" x="0" y="-60" width="635" height="440"><feFlood x="1" y="-59" width="1" height="1"/><feComposite x="0" y="-60" width="3" height="3"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1"/></filter>
-    <g filter="url(#pxf-hug)">
+    <g shape-rendering="crispEdges">
       <g transform="translate(0 10) rotate(9 200 172)">${face}</g>
       <g transform="translate(220 10) rotate(-9 200 172) translate(400 0) scale(-1 1)">${face}</g>
       ${HEART(315, -30, 2.4)}${HEART(360, -52, 1.2, '#F7B3AC')}
@@ -234,4 +232,6 @@ Object.assign(SOFT, {
     <path d="M24 8c8 0 18 20 18 28 0 6-6 8-18 8S6 42 6 36C6 28 16 8 24 8Z" fill="url(#si-rb)"/><rect x="15" y="30" width="18" height="14" rx="3" fill="#3F4A3C"/>`,
 });
 SOFT.hearts = SOFT.heart; SOFT.sparkle = SOFT.heart;
+// Banana and strawberry are pixel sprites drawn in the same plush style as Mochi.
+for (const f of ['banana', 'strawberry']) SOFT[f] = `<image href="assets/food-${f}.webp" x="0" y="0" width="48" height="48" style="image-rendering:pixelated"/>`;
 export const softIcon = (name) => SOFT[name] ? `<svg class="st soft" viewBox="0 0 48 48" aria-hidden="true">${SOFT[name]}</svg>` : null;
