@@ -37,7 +37,7 @@ const PET_DECAY = 4;            // hunger/happiness drop per hour
 const PET_ACTS = {
   feed: { emoji: 'banana', label: 'Feed', verb: 'fed', hunger: 30, happy: 2, xp: 6 },
   play: { emoji: 'ball', label: 'Play', verb: 'played with', hunger: -6, happy: 25, xp: 8 },
-  cuddle: { emoji: 'hug', label: 'Cuddle', verb: 'cuddled', hunger: 0, happy: 15, xp: 10 },
+  cuddle: { emoji: 'heart', label: 'Cuddle', verb: 'cuddled', hunger: 0, happy: 15, xp: 10 },
 };
 const LOG_VERB = { pet: 'petted', request: 'did a favor for' };
 // Things the monkey asks you two to do (one a day, the same on both phones)
@@ -644,12 +644,12 @@ function viewPet() {
   const moodLine = mood === 'happy' ? `${esc(nm)} is so happy` : p.hunger < 35 ? `${esc(nm)} is hungry…` : p.happy < 35 ? `${esc(nm)} misses you` : `${esc(nm)} is doing okay`;
   return `
     <section class="pet-stage ${mood === 'sad' ? 'blue' : 'butter'}">
-      <button class="pet-art monkey bounce" data-act="pet-act" data-v="cuddle" aria-label="Cuddle, or stroke to pet">${monkeySVG(lv.stage, isBedtime() ? 'sleep' : mood, p.outfit)}</button>${fx}
+      <button class="pet-art monkey bounce" data-act="pet-act" data-v="cuddle" aria-label="Tap to cuddle, or rub to pet">${monkeySVG(lv.stage, isBedtime() ? 'sleep' : mood, p.outfit)}</button>${fx}
       <span class="pet-badge">${blob('burg', `<small>Day</small><b>${age + 1}</b>`)}</span>
     </section>
     <h2 class="pet-title"><button data-act="pet-rename">${esc(nm)}</button> <em>· ${lv.label.toLowerCase()}</em></h2>
     <p class="muted center">${isBedtime() ? `${esc(nm)} is sleeping. Shh…` : moodLine}</p>
-    <p class="center small muted">Tap to cuddle · stroke with your finger to pet</p>
+    <p class="center small muted">Tap to cuddle · rub with your finger to pet</p>
     <section class="request ${reqDone ? 'done' : ''}">
       <span class="req-from">${esc(nm)} asks…</span>
       <b>${esc(req)}</b>

@@ -23,23 +23,32 @@ export function eggSVG(progress = 0) {
 // stage: 'baby' | 'kid' | 'grown', mood: 'happy' | 'okay' | 'sad'
 // Holiday outfits, drawn in the head's coordinates (head centre 100,100, radius 60).
 const RED = '#D9695F', PINK = '#F2A69C', GOLD = '#F4DD7E', CREAM = '#FFF8E0';
+// Outfits, drawn soft and shaded to match the plush picture. Head coordinates: head circle centre 100,102, radius 58.
+const ARC = (r, deg) => { const t = deg * Math.PI / 180; return [100 - r * Math.sin(t), 102 - r * Math.cos(t), 100 + r * Math.sin(t)]; };
+const band = (r, deg, w, paint, shadow = true) => { const [x0, y, x1] = ARC(r, deg);
+  return `${shadow ? `<path d="M${x0} ${y + 3}A${r} ${r} 0 0 1 ${x1} ${y + 3}" stroke="rgba(90,45,30,.22)" stroke-width="${w}" stroke-linecap="round" fill="none"/>` : ''}<path d="M${x0} ${y}A${r} ${r} 0 0 1 ${x1} ${y}" stroke="${paint}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`; };
+const ball = (x, y, r, id, c0, c1) => `<radialGradient id="${id}" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/></radialGradient><circle cx="${x}" cy="${y + 2}" r="${r}" fill="rgba(90,45,30,.18)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`;
+const softHeart = (x, y, s, id) => `<g transform="translate(${x} ${y}) scale(${s})"><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFB8AE"/><stop offset="1" stop-color="#E06A62"/></radialGradient><path d="M0 9C-10 2-14-3-14-7.5a7 7 0 0 1 14-2.5 7 7 0 0 1 14 2.5C14-3 10 2 0 9Z" fill="url(#${id})"/></g>`;
+const flower = (x, y, c0, c1, id) => `<radialGradient id="${id}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/></radialGradient>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="${x}" cy="${y - 6}" rx="5" ry="6.5" fill="url(#${id})" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="3.6" fill="#FFE9A8"/>`;
 const OUTFIT_ART = {
-  santa: `<path d="M50 66C60 30 92 10 126 14c22 3 38 16 44 32-10-4-22-4-30 2 6 6 10 12 12 18Z" fill="${RED}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-    <rect x="42" y="56" width="116" height="18" rx="9" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="170" cy="48" r="11" fill="#fff" stroke="${INK}" stroke-width="3"/>`,
-  party: `<g transform="rotate(-12 100 46)"><path d="M78 50 100 4l22 46Z" fill="${GOLD}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M86 34h28M92 20h16" stroke="${RED}" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="6" r="7" fill="${PINK}" stroke="${INK}" stroke-width="3"/></g>`,
-  heart: `<path d="M44 84C48 46 152 46 156 84" stroke="${RED}" stroke-width="8" fill="none" stroke-linecap="round"/>
-    <path d="M78 52q-6-14-2-26M122 52q6-14 2-26" stroke="${INK}" stroke-width="3" fill="none"/>
-    <path d="M76 30c-8-5-12-8-12-12a5 5 0 0 1 12-2 5 5 0 0 1 12 2c0 4-4 7-12 12Z" fill="${PINK}" stroke="${INK}" stroke-width="2.5" transform="translate(0 -4)"/>
-    <path d="M124 30c-8-5-12-8-12-12a5 5 0 0 1 12-2 5 5 0 0 1 12 2c0 4-4 7-12 12Z" fill="${PINK}" stroke="${INK}" stroke-width="2.5" transform="translate(0 -4)"/>`,
-  witch: `<ellipse cx="100" cy="54" rx="64" ry="11" fill="${INK}"/><path d="M68 52 98 6q10-6 14 6l20 40Z" fill="${INK}"/>
-    <path d="M72 44h56" stroke="${GOLD}" stroke-width="7"/><rect x="94" y="38" width="12" height="12" rx="2" fill="none" stroke="${INK}" stroke-width="3"/>`,
-  flowers: [56, 78, 100, 122, 144].map((x, i) => {
-    const y = 50 - Math.sin((x - 56) / 88 * Math.PI) * 10, c = [PINK, GOLD, '#C1DBE8', GOLD, PINK][i];
-    return [0, 72, 144, 216, 288].map((a) => `<circle cx="${x}" cy="${y - 7}" r="6" fill="${c}" stroke="${INK}" stroke-width="1.6" transform="rotate(${a} ${x} ${y})"/>`).join('') + `<circle cx="${x}" cy="${y}" r="4" fill="${CREAM}" stroke="${INK}" stroke-width="1.6"/>`;
-  }).join(''),
-  crown: `<path d="M64 52V22l18 16 18-24 18 24 18-16v30Z" fill="${GOLD}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="100" cy="40" r="5" fill="${RED}"/><circle cx="78" cy="44" r="3.5" fill="#C1DBE8"/><circle cx="122" cy="44" r="3.5" fill="#C1DBE8"/>`,
+  santa: `<linearGradient id="o-santa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EE7D70"/><stop offset="1" stop-color="#B9473F"/></linearGradient>
+    <linearGradient id="o-fluff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6DED6"/></linearGradient>
+    <path d="M52 74C50 34 84 14 116 15c26 1 46 16 54 38-9-6-21-6-28-1 7 7 11 14 11 22Z" fill="url(#o-santa)"/>
+    <path d="M60 66C62 38 84 24 106 22" stroke="rgba(255,255,255,.28)" stroke-width="6" stroke-linecap="round" fill="none"/>
+    ${band(60, 62, 15, 'url(#o-fluff)')}${ball(171, 56, 10, 'o-pom', '#FFFFFF', '#DDD4CB')}`,
+  party: `<linearGradient id="o-party" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE38A"/><stop offset="1" stop-color="#E7B94B"/></linearGradient>
+    <g transform="rotate(-14 100 46)"><path d="M78 52 100 2l22 50q-22 7-44 0Z" fill="url(#o-party)"/>
+    <path d="M85 36q15 4 30 0M91 22q9 3 18 0" stroke="#F2A69C" stroke-width="5" stroke-linecap="round" fill="none"/>${ball(100, 4, 7, 'o-ppom', '#FFC9C1', '#E9837A')}</g>`,
+  heart: `${band(60, 64, 6, '#E9837A', false)}<path d="M80 50q-5-12-3-24M120 50q5-12 3-24" stroke="#C9766C" stroke-width="2.5" fill="none" stroke-linecap="round"/>${softHeart(77, 22, 1, 'o-h1')}${softHeart(123, 22, 1, 'o-h2')}`,
+  witch: `<linearGradient id="o-witch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E5A78"/><stop offset="1" stop-color="#3E3046"/></linearGradient>
+    <ellipse cx="100" cy="58" rx="66" ry="12" fill="rgba(90,45,30,.2)"/><ellipse cx="100" cy="55" rx="66" ry="12" fill="url(#o-witch)"/>
+    <path d="M70 54 96 8q10-8 16 4l18 42q-30 7-60 0Z" fill="url(#o-witch)"/><path d="M73 47q27 6 54 0" stroke="#F4D06F" stroke-width="7" fill="none"/>`,
+  flowers: [-50, -25, 0, 25, 50].map((deg, i) => { const t = deg * Math.PI / 180, x = 100 + 60 * Math.sin(t), y = 102 - 60 * Math.cos(t);
+    const [c0, c1] = [['#FFD1CA', '#EE9389'], ['#FFF0B3', '#EFC75A'], ['#DCEBF3', '#9DC4DA'], ['#FFF0B3', '#EFC75A'], ['#FFD1CA', '#EE9389']][i];
+    return flower(x, y, c0, c1, `o-fl${i}`); }).join(''),
+  crown: `<linearGradient id="o-crown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset="1" stop-color="#E0A93E"/></linearGradient>
+    <path d="M70 52V26l15 13 15-20 15 20 15-13v26q-30 6-60 0Z" fill="url(#o-crown)"/>
+    <circle cx="100" cy="40" r="4.5" fill="#E9837A"/><circle cx="81" cy="45" r="3" fill="#9DC4DA"/><circle cx="119" cy="45" r="3" fill="#9DC4DA"/>`,
 };
 
 // Doodle-sticker monkey: chunky brown outlines, peanut face, dot eyes, little "ω" mouth.
@@ -92,8 +101,8 @@ const FLOWER = `<g transform="translate(146 58)">${[0, 72, 144, 216, 288].map((a
 
 // Mochi is the Gemini plush picture; outfits and sleepy eyes are drawn on top of it.
 const PICS = {
-  mochi:  { src: 'assets/mochi.webp',  w: 344, h: 443, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-5 -41) scale(1.85)' },
-  mochi2: { src: 'assets/mochi2.webp', w: 297, h: 380, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-14 -37) scale(1.64)' },
+  mochi:  { src: 'assets/mochi.webp',  w: 344, h: 443, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-46 -59) scale(2.17)' },
+  mochi2: { src: 'assets/mochi2.webp', w: 297, h: 380, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
 };
 const SKIN = '#F2D3AE';
 function picSVG(key, mood, outfit, cls, extra = '') {
