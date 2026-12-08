@@ -101,8 +101,8 @@ const FLOWER = `<g transform="translate(146 58)">${[0, 72, 144, 216, 288].map((a
 
 // Mochi is the Gemini plush picture; outfits and sleepy eyes are drawn on top of it.
 const PICS = {
-  mochi:  { src: 'assets/mochi-px.webp',  w: 400, h: 340, eyes: [[148, 160], [250, 160]], er: 19, head: 'translate(-16 -59) scale(2.17)' },
-  mochi2: { src: 'assets/mochi2-px.webp', w: 350, h: 290, eyes: [[133, 138], [218, 138]], er: 16, head: 'translate(-17 -52) scale(1.94)' },
+  mochi:  { src: 'assets/mochi-px.webp',  w: 400, h: 344, eyes: [[148, 160], [250, 160]], er: 19, head: 'translate(-16 -59) scale(2.17)' },
+  mochi2: { src: 'assets/mochi2-px.webp', w: 352, h: 292, eyes: [[133, 138], [218, 138]], er: 16, head: 'translate(-17 -52) scale(1.94)' },
 };
 const SKIN = '#F2D3AE';
 // Doodle faces drawn on the blank plush face: dot eyes, ω mouth, little brows.
@@ -114,8 +114,7 @@ function doodleFace(p, mood) {
   const my = y + u * .6, mw = u * .23;
   const omega = (s = 1) => line(`M${cx - mw * 2 * s} ${my}q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0`);
   const brows = (tilt = 0) => line(`M${lx - u * .22} ${y - u * .42 + tilt}l${u * .36} ${-tilt * 1.4}M${rx + u * .22} ${y - u * .42 + tilt}l${-u * .36} ${-tilt * 1.4}`);
-  // The plush picture already has pink cheeks, so the face adds no extra blush.
-  const blush = () => '';
+  const blush = (k = 1) => [lx - u * .3, rx + u * .3].map((x) => `<ellipse cx="${x}" cy="${y + u * .62}" rx="${u * .26}" ry="${u * .15}" fill="#F0A9A0" opacity="${.75 * k}"/>`).join('');
   const spiral = () => [lx - u * .3, rx + u * .3].map((x) => {
     let d = ''; for (let i = 0; i <= 26; i++) { const t = i / 26 * Math.PI * 3.6, r = u * .03 + u * .2 * i / 26; d += `${i ? 'L' : 'M'}${(x + Math.cos(t) * r).toFixed(1)} ${(y + u * .62 + Math.sin(t) * r * .8).toFixed(1)}`; }
     return `<path d="${d}" stroke="#E58C88" stroke-width="${w * .8}" fill="none" stroke-linecap="round"/>`; }).join('');
@@ -191,7 +190,7 @@ export function kissSVG() {
   const F = PICS.mochi, face = doodleFace(F, 'love');
   return `<svg class="kiss-svg" viewBox="0 -60 630 450" aria-label="Two monkeys hugging">
     <ellipse cx="315" cy="376" rx="230" ry="14" fill="rgba(67,48,46,.12)"/>
-    <image href="assets/hug2-px.webp" x="0" y="0" width="630" height="370"/>
+    <image href="assets/hug2-px.webp" x="0" y="0" width="628" height="372"/>
     <filter id="pxf-hug" filterUnits="userSpaceOnUse" x="0" y="-60" width="635" height="440"><feFlood x="2" y="-58" width="1" height="1"/><feComposite x="0" y="-60" width="5" height="5"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="2"/></filter>
     <g filter="url(#pxf-hug)">
       <g transform="translate(0 10) rotate(9 200 172)">${face}</g>
