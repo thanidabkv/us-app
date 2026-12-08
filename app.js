@@ -318,7 +318,7 @@ function viewHome() {
 
     <div class="chip-row">
       ${D().lists.dates ? `<button class="pill dark" data-act="pick" data-list="dates">${st('dice')} Roll a date</button>` : ''}
-      <button class="pill" data-act="tab" data-v="tot">${st('sparkle')} This or that</button>
+      <button class="pill" data-act="tab" data-v="tot">${st('sparkle')} This or that${totPending() ? '<i class="dot"></i>' : ''}</button>
       <button class="pill" data-act="tab" data-v="firsts">${st('star')} Our firsts</button>
       <button class="pill" data-act="tab" data-v="map">${st('map')} Our map</button>
     </div>
@@ -703,34 +703,46 @@ const TOT = [
   ['Sneakers', 'Boots'], ['Cook at home', 'Takeout'], ['Snow', 'Sand'], ['Slow dance', 'Silly dance'], ['Stay up talking', 'Fall asleep early'],
 ];
 const totAns = (qi, who) => D().meta.tot?.[`q${qi}_${who}`];
+// one shared question per day, the same on both phones
+const TOT_START = new Date(2026, 11, 8);
+function totToday() {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const days = Math.round((t - TOT_START) / 864e5);
+  return ((days % TOT.length) + TOT.length) % TOT.length;
+}
+const totPending = () => ui.me && totAns(totToday(), ui.me) == null;
 function viewTot() {
   const me = ui.me, them = other(me);
   const both = TOT.map((_, qi) => qi).filter((qi) => totAns(qi, me) != null && totAns(qi, them) != null);
   const matches = both.filter((qi) => totAns(qi, me) === totAns(qi, them)).length;
-  const nextQ = TOT.findIndex((_, qi) => totAns(qi, me) == null);
-  const theirTodo = TOT.filter((_, qi) => totAns(qi, me) != null && totAns(qi, them) == null).length;
-  const last = ui.totLast;
+  const q = totToday(), mine = totAns(q, me), theirs = totAns(q, them);
   const pick = (qi, who) => TOT[qi][totAns(qi, who)];
-  const reveal = last != null ? (totAns(last, them) == null
-    ? `<div class="tot-reveal wait">You picked <b>${esc(pick(last, me))}</b>. Waiting for ${esc(nameOf(them))} to answer.</div>`
-    : totAns(last, me) === totAns(last, them)
-      ? `<div class="tot-reveal match">${st('hearts')} You both picked <b>${esc(pick(last, me))}</b>!</div>`
-      : `<div class="tot-reveal">You: <b>${esc(pick(last, me))}</b> · ${esc(nameOf(them))}: <b>${esc(pick(last, them))}</b></div>`) : '';
+  const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const card = mine == null
+    ? `<section class="tot" data-k="tot-${q}">
+        <small class="kicker">Today's question · ${today}</small>
+        <div class="tot-pair">
+          <button class="tot-opt a" data-act="tot" data-i="${q}" data-v="0">${esc(TOT[q][0])}</button>
+          <span class="tot-or">or</span>
+          <button class="tot-opt b" data-act="tot" data-i="${q}" data-v="1">${esc(TOT[q][1])}</button>
+        </div>
+        ${theirs != null ? `<p class="muted small tot-hint">${esc(nameOf(them))} already answered. Pick to see!</p>` : ''}</section>`
+    : `<section class="tot done" data-k="tot-done-${q}">
+        <small class="kicker">Today's question · ${today}</small>
+        <p class="tot-q">${esc(TOT[q][0])} <em>or</em> ${esc(TOT[q][1])}</p>
+        ${theirs == null
+          ? `<div class="tot-reveal wait">You picked <b>${esc(pick(q, me))}</b>. Waiting for ${esc(nameOf(them))}…</div>`
+          : mine === theirs
+            ? `<div class="tot-reveal match">${st('hearts')} You both picked <b>${esc(pick(q, me))}</b>!</div>`
+            : `<div class="tot-reveal">You: <b>${esc(pick(q, me))}</b> · ${esc(nameOf(them))}: <b>${esc(pick(q, them))}</b></div>`}
+        <p class="muted small">New question tomorrow</p></section>`;
   return `
     <div class="map-stats">
       <div>${blob('blue', `<b>${both.length ? Math.round((matches / both.length) * 100) : 0}%</b><small>match</small>`)}</div>
       <div>${blob('butter', `<b>${matches}</b><small>same</small>`)}</div>
-      <p class="muted small">Pick what you like. Once you've both answered, you'll see if you match.${theirTodo ? ` ${esc(nameOf(them))} has ${theirTodo} to answer.` : ''}</p>
+      <p class="muted small">One question a day. Once you've both answered, you'll see if you match.</p>
     </div>
-    ${reveal}
-    ${nextQ >= 0 ? `<section class="tot" data-k="tot-${nextQ}">
-        <small class="kicker">Question ${nextQ + 1} of ${TOT.length}</small>
-        <div class="tot-pair">
-          <button class="tot-opt a" data-act="tot" data-i="${nextQ}" data-v="0">${esc(TOT[nextQ][0])}</button>
-          <span class="tot-or">or</span>
-          <button class="tot-opt b" data-act="tot" data-i="${nextQ}" data-v="1">${esc(TOT[nextQ][1])}</button>
-        </div></section>`
-      : `<p class="empty">You've answered them all!</p>`}
+    ${card}
     ${both.length ? `<h3 class="sec">Your <em>answers</em></h3><ul class="items tot-list">${both.slice().reverse().map((qi) => `<li class="item ${totAns(qi, me) === totAns(qi, them) ? 'same' : ''}">
       <span class="item-body"><span>${esc(TOT[qi][0])} or ${esc(TOT[qi][1])}</span><small>${esc(nameOf('p1'))}: ${esc(pick(qi, 'p1'))} · ${esc(nameOf('p2'))}: ${esc(pick(qi, 'p2'))}</small></span>
       ${totAns(qi, me) === totAns(qi, them) ? `<span class="tot-heart">${st('heart')}</span>` : ''}</li>`).join('')}</ul>` : ''}`;
@@ -1201,7 +1213,7 @@ document.addEventListener('click', (e) => {
     case 'first-emoji': store.set('firsts', id, { emoji: v }); break;
     case 'first-del': if (confirm('Delete this first?')) { store.remove('firsts', id); setUI({ sheet: null }); } break;
 
-    case 'tot': store.set('meta', 'tot', { [`q${i}_${ui.me}`]: +v }); setUI({ totLast: i }); break;
+    case 'tot': if (i !== totToday() || totAns(i, ui.me) != null) break; store.set('meta', 'tot', { [`q${i}_${ui.me}`]: +v }); render(); break;
 
     case 'coupon-idea': { const f = $('[data-k="cp-title"]'); if (f) { f.value = v; f.focus(); } break; }
     case 'coupon-use': {

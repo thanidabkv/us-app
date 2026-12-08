@@ -528,6 +528,10 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 .tot-reveal .st { width: 26px; height: 26px; }
 .tot-list .item.same { background: #FFF6EE; }
 .tot-heart .st { width: 22px; height: 22px; }
+.tot.done .tot-reveal { margin: 12px 0 8px; }
+.tot-q { margin: 8px 0 0; font: 800 22px/1.2 var(--sans); letter-spacing: -.02em; }
+.tot-hint { margin: 12px 0 0; }
+.pill .dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #E0796B; vertical-align: middle; }
 
 /* date roller */
 .reel { position: relative; height: 186px; margin: 6px 0 18px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 28px;
