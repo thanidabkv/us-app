@@ -317,7 +317,7 @@ function viewHome() {
     </section>
 
     <div class="chip-row">
-      ${D().lists.dates ? `<button class="pill dark" data-act="pick" data-list="dates">${st('dice')} Spin a date</button>` : ''}
+      ${D().lists.dates ? `<button class="pill dark" data-act="pick" data-list="dates">${st('dice')} Roll a date</button>` : ''}
       <button class="pill" data-act="tab" data-v="tot">${st('sparkle')} This or that</button>
       <button class="pill" data-act="tab" data-v="firsts">${st('star')} Our firsts</button>
       <button class="pill" data-act="tab" data-v="map">${st('map')} Our map</button>
@@ -823,18 +823,12 @@ function togglePlace(kind, name, force) {
   toast(want ? `${name} added` : `${name} removed`);
 }
 
-function wheelSVG(cands, rot, spinning) {
-  const n = cands.length, seg = 360 / n, fills = ['#FFF1B5', '#C1DBE8', '#F2A69C', '#FFF8E0'];
-  const pt = (a, r) => `${(100 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)} ${(100 - r * Math.cos((a * Math.PI) / 180)).toFixed(2)}`;
-  const slices = cands.map((id, i) => {
-    const a0 = i * seg, a1 = a0 + seg, mid = a0 + seg / 2;
-    const txt = D().items[id].text, label = txt.length > 17 ? txt.slice(0, 16) + '…' : txt;
-    const shape = n === 1 ? `<circle cx="100" cy="100" r="92" fill="${fills[0]}"/>`
-      : `<path d="M100 100L${pt(a0, 92)}A92 92 0 ${seg > 180 ? 1 : 0} 1 ${pt(a1, 92)}Z" fill="${i === n - 1 && n % 4 === 1 && n > 1 ? fills[2] : fills[i % 4]}" stroke="#43302E" stroke-width="2"/>`;
-    return `${shape}<text x="112" y="103" font-size="8.5" font-weight="800" fill="#43302E" transform="rotate(${mid - 90} 100 100)">${esc(label)}</text>`;
-  }).join('');
-  return `<svg class="wheel" viewBox="0 0 200 200" aria-label="Date wheel"><g data-k="wheel" style="transform:rotate(${rot}deg);transform-origin:100px 100px;transition:${spinning ? 'transform 3.6s cubic-bezier(.15,.7,.15,1)' : 'none'}">
-    <circle cx="100" cy="100" r="94" fill="#43302E"/>${slices}<circle cx="100" cy="100" r="13" fill="#43302E"/><circle cx="100" cy="100" r="6" fill="#FFF1B5"/></g></svg>`;
+const REEL_ROW = 62, REEL_COPIES = 8;
+function reelHTML(cands, pos, anim) {
+  const n = cands.length, rows = [];
+  for (let c = 0; c < REEL_COPIES; c++) cands.forEach((id, i) => rows.push(`<div class="reel-row${!anim && c * n + i === pos ? ' hit' : ''}">${esc(D().items[id].text)}</div>`));
+  const y = REEL_ROW - pos * REEL_ROW;
+  return `<div class="reel"><div class="reel-strip" data-k="reel" style="transform:translateY(${y}px);transition:${anim ? 'transform 3.2s cubic-bezier(.12,.72,.18,1)' : 'none'}">${rows.join('')}</div><span class="reel-frame"></span></div>`;
 }
 
 // ── bottom sheets ───────────────────────────────────────────
@@ -899,14 +893,12 @@ function sheetHTML() {
       const cands = s.cands.filter((id) => D().items[id]);
       if (!cands.length) return null;
       const it = s.id && D().items[s.id];
-      return top('Spin the <em>wheel</em>') + `
-        <div class="wheel-wrap">
-          <span class="wheel-pin"></span>
-          ${wheelSVG(cands, s.rot || 0, s.spinning)}
-        </div>
-        ${it && !s.spinning ? `<div class="pick-card" data-k="pick-${s.id}">${esc(it.text)}${it.note ? `<small>${esc(it.note)}</small>` : ''}</div>
-          <div class="btn-row"><button class="btn soft" data-act="spin">${st('dice')} Spin again</button><button class="btn" data-act="pick-done">We did it ✓</button></div>`
-          : `<button class="btn wide big-btn" data-act="spin" ${s.spinning ? 'disabled' : ''}>${s.spinning ? 'Spinning…' : 'Spin!'}</button>`}`;
+      const done = it && !s.spinning;
+      return top('What should we <em>do?</em>') + `
+        ${reelHTML(cands, s.pos ?? cands.length, s.spinning)}
+        ${done ? `${it.note ? `<p class="reel-note" data-k="note-${s.id}">${esc(it.note)}</p>` : ''}
+          <div class="btn-row"><button class="btn soft" data-act="spin">${st('dice')} Roll again</button><button class="btn" data-act="pick-done">We did it ✓</button></div>`
+          : `<button class="btn wide big-btn" data-act="spin" ${s.spinning ? 'disabled' : ''}>${s.spinning ? 'Rolling…' : 'Roll!'}</button>`}`;
     }
 
     case 'visit': {
@@ -1140,16 +1132,19 @@ document.addEventListener('click', (e) => {
       const open = itemsOf(lid).filter((x) => !x.done && (lid !== 'dates' || passFilters(x)));
       if (!open.length) { toast('Add some ideas to that list first'); break; }
       const cands = open.sort(() => Math.random() - 0.5).slice(0, 8).map((x) => x.id);
-      setUI({ sheet: { type: 'pick', list: lid, cands, rot: 0, spinning: false, id: null } });
+      setUI({ sheet: { type: 'pick', list: lid, cands, pos: cands.length, spinning: false, id: null } });
       break;
     }
     case 'spin': {
-      const s = ui.sheet, n = s.cands.length, w = Math.floor(Math.random() * n), seg = 360 / n;
-      const mid = w * seg + seg / 2 + (Math.random() - 0.5) * seg * 0.6;
-      const rot = Math.ceil((s.rot || 0) / 360) * 360 + 360 * 5 + (360 - mid);
-      setUI({ sheet: { ...s, rot, spinning: true, id: null } });
-      const token = rot;
-      setTimeout(() => { if (ui.sheet?.type === 'pick' && ui.sheet.rot === token) setUI({ sheet: { ...ui.sheet, spinning: false, id: s.cands[w] } }); }, 3700);
+      const s = ui.sheet, n = s.cands.length, w = Math.floor(Math.random() * n);
+      const cur = (s.pos ?? n) % n, token = Date.now();
+      // jump (invisibly) to the same word near the bottom of the strip, then roll down to the winner near the top
+      setUI({ sheet: { ...s, pos: cur + n * (REEL_COPIES - 1), spinning: false, id: null, token } });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (ui.sheet?.token !== token) return;
+        setUI({ sheet: { ...ui.sheet, pos: w + n, spinning: true } });
+        setTimeout(() => { if (ui.sheet?.token === token) setUI({ sheet: { ...ui.sheet, spinning: false, id: s.cands[w] } }); }, 3300);
+      }));
       break;
     }
     case 'pick-done': {

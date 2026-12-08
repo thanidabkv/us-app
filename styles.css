@@ -529,10 +529,14 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 .tot-list .item.same { background: #FFF6EE; }
 .tot-heart .st { width: 22px; height: 22px; }
 
-/* date wheel */
-.wheel-wrap { position: relative; width: min(300px, 82vw); margin: 4px auto 16px; }
-.wheel { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 10px rgba(67, 48, 46, .2)); }
-.wheel-pin { position: absolute; z-index: 2; top: -6px; left: 50%; width: 0; height: 0; margin-left: -13px; border: 13px solid transparent; border-top: 24px solid var(--burg); border-bottom: 0; }
+/* date roller */
+.reel { position: relative; height: 186px; margin: 6px 0 18px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 28px;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.reel-strip { will-change: transform; }
+.reel-row { height: 62px; display: flex; align-items: center; justify-content: center; padding: 0 22px; font: 900 24px/1.1 var(--sans); letter-spacing: -.02em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--burg); }
+.reel-row.hit { animation: pop .35s ease; }
+.reel-frame { position: absolute; left: 10px; right: 10px; top: 62px; height: 62px; border-radius: 20px; background: var(--butter); mix-blend-mode: multiply; pointer-events: none; }
+.reel-note { margin: -6px 0 16px; text-align: center; color: var(--muted); }
 
 /* monkey requests */
 .request { margin: 14px 0; padding: 16px 18px; text-align: center; background: var(--paper); border: 1px solid var(--line); border-radius: 26px; position: relative; }
