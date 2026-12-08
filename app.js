@@ -40,6 +40,15 @@ const PET_ACTS = {
   cuddle: { emoji: 'heart', label: 'Cuddle', verb: 'cuddled', hunger: 0, happy: 15, xp: 10 },
 };
 const LOG_VERB = { pet: 'petted', request: 'did a favor for' };
+// what you can feed Mochi
+const FOODS = [
+  { id: 'banana', name: 'Banana', a: 'a banana', hunger: 30, happy: 4, note: 'his favorite' },
+  { id: 'apple', name: 'Apple', a: 'an apple', hunger: 25, happy: 5, note: 'crunchy' },
+  { id: 'strawberry', name: 'Strawberry', a: 'a strawberry', hunger: 18, happy: 10, note: 'sweet' },
+  { id: 'riceball', name: 'Rice ball', a: 'a rice ball', hunger: 40, happy: 3, note: 'very filling' },
+  { id: 'milk', name: 'Milk', a: 'some milk', hunger: 20, happy: 6, note: 'warm' },
+  { id: 'cookie', name: 'Cookie', a: 'a cookie', hunger: 10, happy: 18, note: 'a treat!' },
+];
 // Things the monkey asks you two to do (one a day, the same on both phones)
 const REQUESTS = [
   'Share a song you love with each other', 'Give each other a 10-second hug', 'Tell each other one thing you love about them',
@@ -668,7 +677,7 @@ function viewPet() {
         ? `<button class="outfit ${p.outfit === o.id ? 'on' : ''}" data-act="wear" data-v="${o.id}"><span>${monkeySVG('kid', 'happy', o.id)}</span><small>${esc(o.name)}</small></button>`
         : `<div class="outfit locked"><span>${st('lock')}</span><small>${esc(o.hint)}</small></div>`).join('')}
     </div>
-    ${(p.log || []).length ? `<h3 class="sec">Care <em>diary</em></h3><ul class="log">${p.log.map((l) => `<li><span class="dot ${l.by}"></span>${esc(nameOf(l.by))} ${l.act === 'hatch' ? `hatched ${esc(p.name || 'the egg')}` : `${LOG_VERB[l.act] || PET_ACTS[l.act]?.verb || ''} ${esc(nm)}`}<small>${ago(l.at)}</small></li>`).join('')}</ul>` : ''}`;
+    ${(p.log || []).length ? `<h3 class="sec">Care <em>diary</em></h3><ul class="log">${p.log.map((l) => `<li><span class="dot ${l.by}"></span>${esc(nameOf(l.by))} ${l.act === 'hatch' ? `hatched ${esc(p.name || 'the egg')}` : `${LOG_VERB[l.act] || PET_ACTS[l.act]?.verb || ''} ${esc(nm)}${l.food ? ` ${FOODS.find((f) => f.id === l.food)?.a || ''}` : ''}`}<small>${ago(l.at)}</small></li>`).join('')}</ul>` : ''}`;
 }
 
 // Firsts — a little timeline of your firsts
@@ -859,6 +868,8 @@ function sheetHTML() {
         <button class="q burg wide-q" data-act="new-list"><span>${st('folder')}</span><b>New list</b><small>gifts, trips, movies…</small></button>
       </div>`;
 
+    case 'feed': return top(`What should ${esc(petNow().name || 'Mochi')} <em>eat?</em>`) + `
+      <div class="food-grid">${FOODS.map((f) => `<button class="food" data-act="feed-food" data-v="${f.id}">${softIcon(f.id)}<b>${f.name}</b><small>${f.note}</small></button>`).join('')}</div>`;
     case 'kiss': return top('Kiss first') + `
       <div class="kiss-big">${kissSVG()}</div>
       <p class="center">Before you warm the egg, go give <b>${esc(nameOf(other(ui.me)))}</b> a kiss.</p>
@@ -1241,7 +1252,8 @@ document.addEventListener('click', (e) => {
       setUI({ sheet: { type: 'kiss' } }); break;
     }
     case 'warm': setUI({ sheet: null }); warmEgg(); break;
-    case 'pet-act': careFor(v); break;
+    case 'pet-act': if (v === 'feed' && petNow().stage === 'hatched') setUI({ sheet: { type: 'feed' } }); else careFor(v); break;
+    case 'feed-food': setUI({ sheet: null }); careFor('feed', v); break;
     case 'pet-rename': setUI({ sheet: { type: 'petName' } }); break;
 
     case 'map-kind': setUI({ mapKind: v }); break;
@@ -1299,8 +1311,9 @@ function warmEgg() {
     burst(['heart', 'sparkle', 'hearts', 'star'][warm[ui.me] % 4]);
   }
 }
-function careFor(kind) {
-  const a = PET_ACTS[kind];
+function careFor(kind, foodId) {
+  const food = kind === 'feed' ? FOODS.find((f) => f.id === foodId) : null;
+  const a = food ? { ...PET_ACTS.feed, hunger: food.hunger, happy: food.happy, emoji: food.id } : PET_ACTS[kind];
   const p = petNow();
   if (!a || p.stage !== 'hatched') return;
   const before = petLevel(p.xp).stage;
@@ -1308,7 +1321,7 @@ function careFor(kind) {
   const now = Date.now();
   store.set('meta', 'pet', {
     hunger: clamp(p.hunger + a.hunger), happy: clamp(p.happy + a.happy), xp, updatedAt: now,
-    log: [{ by: ui.me, act: kind, at: now }, ...(p.log || [])].slice(0, 8),
+    log: [{ by: ui.me, act: kind, at: now, ...(food ? { food: food.id } : {}) }, ...(p.log || [])].slice(0, 8),
   });
   burst(a.emoji);
   const after = petLevel(xp);

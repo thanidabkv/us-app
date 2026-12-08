@@ -562,3 +562,11 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 [data-theme="p1"] .budget .bar { background: rgba(67, 48, 46, .14); }
 [data-theme="p1"] .money input { background: rgba(67, 48, 46, .08); border-bottom-color: rgba(67, 48, 46, .4); }
 [data-theme="p1"] .hero-blob, [data-theme="p1"] .hero::before { opacity: .6; }
+
+/* feed menu */
+.food-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 8px; }
+.food { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 6px 12px; text-align: center; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; transition: transform .15s; }
+.food:active { transform: scale(.94); }
+.food .st { width: 46px; height: 46px; margin-bottom: 4px; }
+.food b { font-weight: 700; font-size: 15px; }
+.food small { color: var(--muted); font-size: 12px; }

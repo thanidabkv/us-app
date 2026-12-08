@@ -118,8 +118,11 @@ function picSVG(key, mood, outfit, cls, extra = '', size = 1) {
 
 export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
   if (stage === 'baby') {
-    const shell = `<path d="M20 250l26-24 24 26 26-28 26 28 26-28 26 28 26-28 24 26 26-24c10 60-18 118-128 118S10 310 20 250Z" fill="#FFF8E0" stroke="${BUTTER_2}" stroke-width="7" stroke-linejoin="round"/>
-      <circle cx="80" cy="310" r="14" fill="${BLUE}"/><circle cx="200" cy="300" r="18" fill="${BLUE}"/>`;
+    const shell = `<defs><linearGradient id="egg-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF6"/><stop offset=".6" stop-color="#FBF1DC"/><stop offset="1" stop-color="#EBDDBF"/></linearGradient>
+      <radialGradient id="egg-spot" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#DCEBF3"/><stop offset="1" stop-color="#A9CBDD"/></radialGradient></defs>
+      <path d="M8 246l30-26 26 30 30-32 28 30 30-32 28 30 30-32 26 30 30-26c10 70-24 130-130 130S-2 316 8 246Z" fill="rgba(90,45,30,.16)" transform="translate(0 6)"/>
+      <path d="M8 246l30-26 26 30 30-32 28 30 30-32 28 30 30-32 26 30 30-26c10 70-24 130-130 130S-2 316 8 246Z" fill="url(#egg-sh)"/>
+      <ellipse cx="86" cy="316" rx="16" ry="12" fill="url(#egg-spot)"/><ellipse cx="206" cy="300" rx="20" ry="15" fill="url(#egg-spot)"/><ellipse cx="160" cy="352" rx="10" ry="7" fill="url(#egg-spot)"/>`;
     return picSVG('mochi2', mood, outfit, 'baby', shell, .62);
   }
   return stage === 'kid' ? picSVG('mochi2', mood, outfit, 'kid', '', .74) : picSVG('mochi', mood, outfit, 'grown');
@@ -137,19 +140,37 @@ export function kissSVG() {
 
 // Soft, shaded icons that match the plush Mochi (feed / play / cuddle and their bursts).
 const SOFT = {
-  banana: `<defs><linearGradient id="si-ban" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE98A"/><stop offset="1" stop-color="#EDBB3E"/></linearGradient></defs>
-    <path d="M10 14c2 14 12 24 26 24 4 0 7-1 9-3-12 0-22-8-27-21Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
-    <path d="M10 14c2 14 12 24 26 24 4 0 7-1 9-3-12 0-22-8-27-21Z" fill="url(#si-ban)"/>
-    <path d="M15 17c4 9 11 15 20 17" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-    <path d="M10 14c-1-3 0-6 2-7l3 6Z" fill="#8A6A3B"/><circle cx="44.5" cy="35" r="1.8" fill="#8A6A3B"/>`,
+  banana: `<defs><linearGradient id="si-ban" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE48A"/><stop offset="1" stop-color="#E9B843"/></linearGradient></defs>
+    <path d="M9 12c-2 18 9 31 25 31 6 0 10-2 12-5-15 0-25-11-27-26-3-3-7-3-10 0Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
+    <path d="M9 12c-2 18 9 31 25 31 6 0 10-2 12-5-15 0-25-11-27-26-3-3-7-3-10 0Z" fill="url(#si-ban)"/>
+    <path d="M10 13c-1-4 0-7 2-8l3 6Z" fill="#8A6A3B"/><circle cx="45.5" cy="38" r="1.8" fill="#8A6A3B"/>`,
   ball: `<defs><radialGradient id="si-ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#F2F7A8"/><stop offset="1" stop-color="#B9CC4E"/></radialGradient></defs>
     <circle cx="24" cy="27" r="16" fill="rgba(90,45,30,.16)"/><circle cx="24" cy="25" r="16" fill="url(#si-ball)"/>
-    <path d="M12 14c6 6 6 16 0 22M36 14c-6 6-6 16 0 22" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".9"/>
-    <ellipse cx="18" cy="16" rx="5" ry="3" fill="#fff" opacity=".55" transform="rotate(-30 18 16)"/>`,
+    <path d="M12 14c6 6 6 16 0 22M36 14c-6 6-6 16 0 22" stroke="#F6F9D2" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
   heart: `<defs><radialGradient id="si-heart" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FFC1B8"/><stop offset="1" stop-color="#E0635B"/></radialGradient></defs>
     <path d="M24 42C10 33 5 26 5 18a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 24Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
-    <path d="M24 42C10 33 5 26 5 18a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 24Z" fill="url(#si-heart)"/>
-    <ellipse cx="15" cy="16" rx="4.5" ry="3" fill="#fff" opacity=".6" transform="rotate(-35 15 16)"/>`,
+    <path d="M24 42C10 33 5 26 5 18a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 24Z" fill="url(#si-heart)"/>`,
 };
+Object.assign(SOFT, {
+  apple: `<defs><radialGradient id="si-apl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FF9E8F"/><stop offset="1" stop-color="#D24E45"/></radialGradient></defs>
+    <path d="M24 16c-6-4-17-3-17 10 0 9 7 18 13 18 2 0 3-1 4-1s2 1 4 1c6 0 13-9 13-18 0-13-11-14-17-10Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
+    <path d="M24 16c-6-4-17-3-17 10 0 9 7 18 13 18 2 0 3-1 4-1s2 1 4 1c6 0 13-9 13-18 0-13-11-14-17-10Z" fill="url(#si-apl)"/>
+    <path d="M24 16c0-4 1-7 3-9" stroke="#8A6A3B" stroke-width="2.6" stroke-linecap="round"/><path d="M27 11c4-4 9-3 10-1-3 3-7 3-10 1Z" fill="#9CC46A"/>`,
+  strawberry: `<defs><radialGradient id="si-stb" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FF9C92"/><stop offset="1" stop-color="#D9473F"/></radialGradient></defs>
+    <path d="M24 44C14 38 8 28 9 21c1-6 8-7 15-7s14 1 15 7c1 7-5 17-15 23Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
+    <path d="M24 44C14 38 8 28 9 21c1-6 8-7 15-7s14 1 15 7c1 7-5 17-15 23Z" fill="url(#si-stb)"/>
+    <path d="M14 15c3-6 7-4 10-1 3-3 7-5 10 1-3 2-7 3-10 1-3 2-7 1-10-1Z" fill="#8DBE5E"/>
+    ${[[17, 24], [24, 22], [31, 24], [20, 31], [28, 31], [24, 38]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.1" ry="1.6" fill="#FFE9A8"/>`).join('')}`,
+  cookie: `<defs><radialGradient id="si-ck" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#F3CD90"/><stop offset="1" stop-color="#C98F4F"/></radialGradient></defs>
+    <circle cx="24" cy="26" r="16" fill="rgba(90,45,30,.16)"/><circle cx="24" cy="24" r="16" fill="url(#si-ck)"/>
+    ${[[18, 18], [29, 20], [21, 29], [31, 29], [25, 24]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="2.2" fill="#6E4430"/>`).join('')}`,
+  milk: `<defs><linearGradient id="si-mk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDE7EE"/></linearGradient></defs>
+    <path d="M14 18l4-8h12l4 8v24H14Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
+    <path d="M14 18l4-8h12l4 8v24H14Z" fill="url(#si-mk)"/><path d="M14 24h20v12H14Z" fill="#AFD0E2"/><rect x="18" y="6" width="12" height="5" rx="2" fill="#E9837A"/>
+    `,
+  riceball: `<defs><radialGradient id="si-rb" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E8E1D6"/></radialGradient></defs>
+    <path d="M24 8c8 0 18 20 18 28 0 6-6 8-18 8S6 42 6 36C6 28 16 8 24 8Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
+    <path d="M24 8c8 0 18 20 18 28 0 6-6 8-18 8S6 42 6 36C6 28 16 8 24 8Z" fill="url(#si-rb)"/><rect x="15" y="30" width="18" height="14" rx="3" fill="#3F4A3C"/>`,
+});
 SOFT.hearts = SOFT.heart; SOFT.sparkle = SOFT.heart;
 export const softIcon = (name) => SOFT[name] ? `<svg class="st soft" viewBox="0 0 48 48" aria-hidden="true">${SOFT[name]}</svg>` : null;
