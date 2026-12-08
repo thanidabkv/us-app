@@ -114,7 +114,8 @@ function doodleFace(p, mood) {
   const my = y + u * .6, mw = u * .23;
   const omega = (s = 1) => line(`M${cx - mw * 2 * s} ${my}q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0`);
   const brows = (tilt = 0) => line(`M${lx - u * .22} ${y - u * .42 + tilt}l${u * .36} ${-tilt * 1.4}M${rx + u * .22} ${y - u * .42 + tilt}l${-u * .36} ${-tilt * 1.4}`);
-  const blush = (k = 1) => [lx - u * .3, rx + u * .3].map((x) => `<ellipse cx="${x}" cy="${y + u * .62}" rx="${u * .26}" ry="${u * .15}" fill="#F0A9A0" opacity="${.75 * k}"/>`).join('');
+  // The plush picture already has pink cheeks, so the face adds no extra blush.
+  const blush = () => '';
   const spiral = () => [lx - u * .3, rx + u * .3].map((x) => {
     let d = ''; for (let i = 0; i <= 26; i++) { const t = i / 26 * Math.PI * 3.6, r = u * .03 + u * .2 * i / 26; d += `${i ? 'L' : 'M'}${(x + Math.cos(t) * r).toFixed(1)} ${(y + u * .62 + Math.sin(t) * r * .8).toFixed(1)}`; }
     return `<path d="${d}" stroke="#E58C88" stroke-width="${w * .8}" fill="none" stroke-linecap="round"/>`; }).join('');
