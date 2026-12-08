@@ -232,6 +232,6 @@ Object.assign(SOFT, {
     <path d="M24 8c8 0 18 20 18 28 0 6-6 8-18 8S6 42 6 36C6 28 16 8 24 8Z" fill="url(#si-rb)"/><rect x="15" y="30" width="18" height="14" rx="3" fill="#3F4A3C"/>`,
 });
 SOFT.hearts = SOFT.heart; SOFT.sparkle = SOFT.heart;
-// Banana and strawberry are pixel sprites drawn in the same plush style as Mochi.
-for (const f of ['banana', 'strawberry']) SOFT[f] = `<image href="assets/food-${f}.webp" x="0" y="0" width="48" height="48" style="image-rendering:pixelated"/>`;
+// The foods are pixel sprites drawn in the same plush style as Mochi.
+for (const f of ['banana', 'strawberry', 'apple', 'riceball', 'milk', 'cookie']) SOFT[f] = `<image href="assets/food-${f}.webp" x="0" y="0" width="48" height="48" style="image-rendering:pixelated"/>`;
 export const softIcon = (name) => SOFT[name] ? `<svg class="st soft" viewBox="0 0 48 48" aria-hidden="true">${SOFT[name]}</svg>` : null;
