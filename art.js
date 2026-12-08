@@ -101,14 +101,35 @@ const FLOWER = `<g transform="translate(146 58)">${[0, 72, 144, 216, 288].map((a
 
 // Mochi is the Gemini plush picture; outfits and sleepy eyes are drawn on top of it.
 const PICS = {
-  mochi:  { src: 'assets/mochi.webp',  w: 344, h: 443, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-46 -59) scale(2.17)' },
-  mochi2: { src: 'assets/mochi2.webp', w: 297, h: 380, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
+  mochi:  { src: 'assets/mochi-blank.webp',  w: 344, h: 443, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-46 -59) scale(2.17)' },
+  mochi2: { src: 'assets/mochi2-blank.webp', w: 297, h: 380, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
 };
 const SKIN = '#F2D3AE';
+// Doodle faces drawn on the blank plush face: dot eyes, ω mouth, little brows.
+const INKF = '#2A1C17';
+function doodleFace(p, mood) {
+  const [[lx, ly], [rx]] = p.eyes, u = (rx - lx) / 2, cx = (lx + rx) / 2, y = ly + u * .08;
+  const w = u * .11, line = (d) => `<path d="${d}" stroke="${INKF}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  const dot = (x, yy, r = u * .16) => `<circle cx="${x}" cy="${yy}" r="${r}" fill="${INKF}"/>`;
+  const my = y + u * .6, mw = u * .23;
+  const omega = (s = 1) => line(`M${cx - mw * 2 * s} ${my}q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0q${mw * s} ${mw * 1.3 * s} ${mw * 2 * s} 0`);
+  const brows = (tilt = 0) => line(`M${lx - u * .22} ${y - u * .42 + tilt}l${u * .36} ${-tilt * 1.4}M${rx + u * .22} ${y - u * .42 + tilt}l${-u * .36} ${-tilt * 1.4}`);
+  const faces = {
+    happy: dot(lx, y) + dot(rx, y) + omega(),
+    okay: dot(lx, y) + dot(rx, y) + line(`M${cx - mw * 1.2} ${my + u * .04}h${mw * 2.4}`),
+    sad: dot(lx, y + u * .04) + dot(rx, y + u * .04) + brows(u * .12) + line(`M${cx - mw * 1.6} ${my + u * .14}q${mw * 1.6} ${-mw * 1.5} ${mw * 3.2} 0`)
+      + `<path d="M${rx + u * .05} ${y + u * .22}q${-u * .1} ${u * .22} 0 ${u * .3}q${u * .1} ${-u * .08} 0 ${-u * .3}Z" fill="#9FC9E0"/>`,
+    sleep: line(`M${lx - u * .2} ${y}h${u * .4}M${rx - u * .2} ${y}h${u * .4}`) + `<ellipse cx="${cx}" cy="${my + u * .06}" rx="${u * .08}" ry="${u * .1}" fill="${INKF}"/>`,
+    joy: line(`M${lx - u * .2} ${y + u * .08}l${u * .2} ${-u * .16}l${u * .2} ${u * .16}M${rx - u * .2} ${y + u * .08}l${u * .2} ${-u * .16}l${u * .2} ${u * .16}`) + omega(1.15),
+    look: dot(lx - u * .12, y) + dot(rx - u * .12, y) + omega(.9),
+  };
+  return faces[mood] || faces.happy;
+}
+
 function picSVG(key, mood, outfit, cls, extra = '', size = 1) {
   const p = PICS[key], wear = OUTFIT_ART[outfit] || '';
   const F = PICS.mochi, fw = F.w, fh = F.h, s = (fh / p.h) * size, ox = (fw - p.w * s) / 2, oy = fh - p.h * s;
-  const sleepy = mood === 'sleep' ? p.eyes.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${p.er + 3}" ry="${p.er + 3}" fill="${SKIN}"/><path d="M${x - p.er} ${y - 2}q${p.er} ${p.er * .9} ${p.er * 2} 0" stroke="#3A2620" stroke-width="${p.er * .32}" stroke-linecap="round" fill="none"/>`).join('') : '';
+  const sleepy = doodleFace(p, mood);
   return `<svg class="monkey-svg ${cls}" viewBox="0 -44 ${fw} ${fh + 64}" aria-label="Mochi">
     <ellipse cx="${fw / 2}" cy="${fh + 6}" rx="${p.w * s * .36}" ry="${p.w * s * .045}" fill="rgba(67,48,46,.12)"/>
     <g transform="translate(${ox} ${oy}) scale(${s})">

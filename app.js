@@ -653,7 +653,7 @@ function viewPet() {
   const moodLine = mood === 'happy' ? `${esc(nm)} is so happy` : p.hunger < 35 ? `${esc(nm)} is hungry…` : p.happy < 35 ? `${esc(nm)} misses you` : `${esc(nm)} is doing okay`;
   return `
     <section class="pet-stage ${mood === 'sad' ? 'blue' : 'butter'}">
-      <button class="pet-art monkey bounce" data-act="pet-act" data-v="cuddle" aria-label="Tap to cuddle, or rub to pet">${monkeySVG(lv.stage, isBedtime() ? 'sleep' : mood, p.outfit)}</button>${fx}
+      <button class="pet-art monkey bounce" data-act="pet-act" data-v="cuddle" aria-label="Tap to cuddle, or rub to pet">${monkeySVG(lv.stage, isBedtime() ? 'sleep' : ui.fx ? 'joy' : mood, p.outfit)}</button>${fx}
       <span class="pet-badge">${blob('burg', `<small>Day</small><b>${age + 1}</b>`)}</span>
     </section>
     <h2 class="pet-title"><button data-act="pet-rename">${esc(nm)}</button> <em>· ${lv.label.toLowerCase()}</em></h2>
