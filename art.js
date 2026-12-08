@@ -101,8 +101,8 @@ const FLOWER = `<g transform="translate(146 58)">${[0, 72, 144, 216, 288].map((a
 
 // Mochi is the Gemini plush picture; outfits and sleepy eyes are drawn on top of it.
 const PICS = {
-  mochi:  { src: 'assets/mochi-blank.webp',  w: 344, h: 443, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-46 -59) scale(2.17)' },
-  mochi2: { src: 'assets/mochi2-blank.webp', w: 297, h: 380, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
+  mochi:  { src: 'assets/mochi-blank.webp',  w: 344, h: 330, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-46 -59) scale(2.17)' },
+  mochi2: { src: 'assets/mochi2-blank.webp', w: 297, h: 282, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
 };
 const SKIN = '#F2D3AE';
 // Doodle faces drawn on the blank plush face: dot eyes, ω mouth, little brows.
@@ -144,7 +144,7 @@ export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
       <path d="M8 246l30-26 26 30 30-32 28 30 30-32 28 30 30-32 26 30 30-26c10 70-24 130-130 130S-2 316 8 246Z" fill="rgba(90,45,30,.16)" transform="translate(0 6)"/>
       <path d="M8 246l30-26 26 30 30-32 28 30 30-32 28 30 30-32 26 30 30-26c10 70-24 130-130 130S-2 316 8 246Z" fill="url(#egg-sh)"/>
       <ellipse cx="86" cy="316" rx="16" ry="12" fill="url(#egg-spot)"/><ellipse cx="206" cy="300" rx="20" ry="15" fill="url(#egg-spot)"/><ellipse cx="160" cy="352" rx="10" ry="7" fill="url(#egg-spot)"/>`;
-    return picSVG('mochi2', mood, outfit, 'baby', shell, .62);
+    return picSVG('mochi2', mood, outfit, 'baby', `<g transform="translate(30 8) scale(.8)">${shell}</g>`, .62);
   }
   return stage === 'kid' ? picSVG('mochi2', mood, outfit, 'kid', '', .74) : picSVG('mochi', mood, outfit, 'grown');
 }
