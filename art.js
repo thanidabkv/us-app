@@ -44,9 +44,11 @@ const OUTFIT_ART = {
 
 // Doodle-sticker monkey: chunky brown outlines, peanut face, dot eyes, little "ω" mouth.
 const D_INK = '#5A3626', D_FUR = '#A9714B', D_FUR2 = '#8E5B3A', D_FACE = '#F5E1C4', D_PINK = '#F2A69C';
+const FURG = `<defs><radialGradient id="mkf" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#C38D62"/><stop offset="1" stop-color="#93603E"/></radialGradient></defs>`;
+const FURF = 'url(#mkf)';
 const ol = (w = 5) => `stroke="${D_INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 // limb drawn as a fat outlined stroke
-const limb = (d, w = 15) => `<path d="${d}" stroke="${D_INK}" stroke-width="${w + 10}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${D_FUR}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+const limb = (d, w = 15) => `<path d="${d}" stroke="${D_INK}" stroke-width="${w + 7}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#A87048" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
 
 // The head, in its own coordinates: centre 100,100, about 58 wide each side, top of the tuft near y 30.
 export function monkeyHead(mood = 'happy', extra = '') {
@@ -66,10 +68,10 @@ export function monkeyHead(mood = 'happy', extra = '') {
     look: `<path d="M86 126q5 6 10 0 5 6 10 0" ${ol(4)} fill="none"/>`,
   }[mood] || '';
   return `
-    <circle cx="45" cy="104" r="19" fill="${D_FUR}" ${ol()}/><circle cx="47" cy="104" r="10" fill="${D_FACE}"/>
-    <circle cx="155" cy="104" r="19" fill="${D_FUR}" ${ol()}/><circle cx="153" cy="104" r="10" fill="${D_FACE}"/>
-    <path d="M98 46c-6-12 6-18 9-8 4-8 15-4 9 7" fill="${D_FUR}" ${ol(4.5)}/>
-    <path d="M100 44c34 0 57 24 57 57 0 33-24 55-57 55s-57-22-57-55c0-33 23-57 57-57Z" fill="${D_FUR}" ${ol()}/>
+    <circle cx="45" cy="104" r="19" fill="${FURF}" ${ol()}/><circle cx="47" cy="104" r="10" fill="${D_FACE}"/>
+    <circle cx="155" cy="104" r="19" fill="${FURF}" ${ol()}/><circle cx="153" cy="104" r="10" fill="${D_FACE}"/>
+    <path d="M98 46c-6-12 6-18 9-8 4-8 15-4 9 7" fill="${FURF}" ${ol(4.5)}/>
+    <path d="M100 44c34 0 57 24 57 57 0 33-24 55-57 55s-57-22-57-55c0-33 23-57 57-57Z" fill="${FURF}" ${ol()}/>
     <path d="M100 76c9-13 37-13 41 9 3 17-6 25-11 31 11 13 0 34-30 34s-41-21-30-34c-5-6-14-14-11-31 4-22 32-22 41-9Z" fill="${D_FACE}" ${ol(3.5)}/>
     <ellipse cx="70" cy="117" rx="8" ry="5" fill="${D_PINK}" opacity=".8"/><ellipse cx="130" cy="117" rx="8" ry="5" fill="${D_PINK}" opacity=".8"/>
     ${eyes}
@@ -82,33 +84,38 @@ const FLOWER = `<g transform="translate(146 58)">${[0, 72, 144, 216, 288].map((a
 export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
   const wear = OUTFIT_ART[outfit] || '';
   if (stage === 'baby') {
-    return `<svg class="monkey-svg baby" viewBox="0 0 200 230" aria-label="Baby monkey">
+    return `<svg class="monkey-svg baby" viewBox="0 0 200 230" aria-label="Baby monkey">${FURG}
       <ellipse cx="100" cy="216" rx="64" ry="9" fill="rgba(67,48,46,.12)"/>
       <g transform="translate(22 26) scale(.78)">${monkeyHead(mood, wear)}</g>
-      <circle cx="66" cy="148" r="11" fill="${D_FUR}" ${ol(4.5)}/><circle cx="134" cy="148" r="11" fill="${D_FUR}" ${ol(4.5)}/>
+      <circle cx="66" cy="148" r="11" fill="${FURF}" ${ol(4.5)}/><circle cx="134" cy="148" r="11" fill="${FURF}" ${ol(4.5)}/>
       <path d="M30 152l16-14 14 16 16-18 16 18 16-18 16 18 16-18 14 16 16-14c6 32-10 58-70 58S24 184 30 152Z" fill="#FFF8E0" stroke="${BUTTER_2}" stroke-width="5" stroke-linejoin="round"/>
       <circle cx="68" cy="184" r="9" fill="${BLUE}"/><circle cx="134" cy="178" r="12" fill="${BLUE}"/>
     </svg>`;
   }
-  const s = stage === 'kid' ? 0.86 : 1;
+  // lanky baby-monkey proportions: smallish head, slim bean body, long thin arms and legs
+  const s = stage === 'kid' ? 0.88 : 1;
   const flower = stage === 'grown' && !wear ? FLOWER : '';
-  return `<svg class="monkey-svg ${stage}" viewBox="0 0 200 250" aria-label="Monkey">
-    <ellipse cx="100" cy="240" rx="58" ry="8" fill="rgba(67,48,46,.12)"/>
-    <g transform="translate(${100 - 100 * s} ${250 - 250 * s}) scale(${s})">
-      ${limb('M132 208c34 6 46-26 28-34-12-5-18 10-8 14', 9)}
-      ${limb('M84 214l-6 18', 16)}${limb('M116 214l6 18', 16)}
-      <path d="M100 146c-30 0-42 26-42 52 0 22 18 32 42 32s42-10 42-32c0-26-12-52-42-52Z" fill="${D_FUR}" ${ol()}/>
-      <path d="M100 168c-17 0-24 14-24 28 0 14 10 21 24 21s24-7 24-21c0-14-7-28-24-28Z" fill="${D_FACE}"/>
-      <path d="M92 194q4 3 8 0" ${ol(3)} fill="none" opacity=".5"/>
-      ${limb('M66 176c-14 2-22-6-24-16', 14)}${limb('M134 176c14 2 22-6 24-16', 14)}
-      ${monkeyHead(mood, wear + flower)}
+  const wave = mood === 'happy';
+  const rightArm = wave ? limb('M124 124c12 6 20-4 24-22 2-8 4-14 6-20', 8) +
+      `<g transform="translate(155 76) rotate(14)"><rect x="-6" y="-14" width="5" height="16" rx="2.5" fill="#A87048" ${ol(2.5)}/><rect x="1" y="-14" width="5" height="16" rx="2.5" fill="#A87048" ${ol(2.5)}/><circle cx="0" cy="3" r="7" fill="#A87048" ${ol(2.5)}/></g>`
+    : limb('M124 124c10 10 14 30 12 50', 8) + `<circle cx="136" cy="178" r="6.5" fill="#A87048" ${ol(2.5)}/>`;
+  return `<svg class="monkey-svg ${stage}" viewBox="0 0 200 260" aria-label="Monkey">${FURG}
+    <ellipse cx="100" cy="250" rx="50" ry="7" fill="rgba(67,48,46,.12)"/>
+    <g transform="translate(${100 - 100 * s} ${260 - 260 * s}) scale(${s})">
+      ${limb('M114 192c30 10 52-4 50-26-2-14-16-14-18-4', 6)}
+      ${limb('M92 186c-4 18-10 30-12 54', 9)}${limb('M108 186c4 18 10 30 12 54', 9)}
+      <ellipse cx="76" cy="243" rx="11" ry="6" fill="#A87048" ${ol(2.5)}/><ellipse cx="124" cy="243" rx="11" ry="6" fill="#A87048" ${ol(2.5)}/>
+      <path d="M100 116c-16 0-24 15-24 37 0 24 9 39 24 39s24-15 24-39c0-22-8-37-24-37Z" fill="${FURF}" ${ol(3.5)}/>
+      ${limb('M76 124c-10 10-14 30-12 50', 8)}<circle cx="64" cy="178" r="6.5" fill="#A87048" ${ol(2.5)}/>
+      ${rightArm}
+      <g transform="translate(36 10) scale(.64)">${monkeyHead(mood, wear + flower)}</g>
     </g>
   </svg>`;
 }
 
 // Two monkeys squished cheek to cheek, for the "kiss first" card.
 export function kissSVG() {
-  return `<svg class="kiss-svg" viewBox="0 0 250 190" aria-label="Two monkeys cheek to cheek">
+  return `<svg class="kiss-svg" viewBox="0 0 250 190" aria-label="Two monkeys cheek to cheek">${FURG}
     <ellipse cx="128" cy="180" rx="96" ry="8" fill="rgba(67,48,46,.12)"/>
     <g transform="translate(-6 0) scale(1.02)">${monkeyHead('happy')}</g>
     <g transform="translate(106 38) scale(.8)">${monkeyHead('look', FLOWER)}</g>
