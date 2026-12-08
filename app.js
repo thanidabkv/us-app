@@ -1028,6 +1028,8 @@ function patch(target, html) {
 }
 
 function render() {
+  if (ui.me) localStorage.setItem('us:theme', ui.me);
+  document.documentElement.dataset.theme = ui.me || localStorage.getItem('us:theme') || '';
   patch($('#app'), appHTML());
   paintMap();
   const dlg = $('#sheet');
