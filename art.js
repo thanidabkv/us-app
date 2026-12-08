@@ -90,45 +90,36 @@ export function monkeyHead(mood = 'happy', extra = '') {
 
 const FLOWER = `<g transform="translate(146 58)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-9" rx="7" ry="9" fill="#F4DD7E" stroke="${D_INK}" stroke-width="3" transform="rotate(${a})"/>`).join('')}<circle r="4.5" fill="#fff" stroke="${D_INK}" stroke-width="2.5"/></g>`;
 
+// Mochi is the Gemini plush picture; outfits and sleepy eyes are drawn on top of it.
+const PICS = {
+  mochi:  { src: 'assets/mochi.webp',  w: 344, h: 443, eyes: [[120, 162], [222, 162]], er: 19, head: 'translate(-5 -41) scale(1.85)' },
+  mochi2: { src: 'assets/mochi2.webp', w: 297, h: 380, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-14 -37) scale(1.64)' },
+};
+const SKIN = '#F2D3AE';
+function picSVG(key, mood, outfit, cls, extra = '') {
+  const p = PICS[key], wear = OUTFIT_ART[outfit] || '';
+  const sleepy = mood === 'sleep' ? p.eyes.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${p.er + 3}" ry="${p.er + 3}" fill="${SKIN}"/><path d="M${x - p.er} ${y - 2}q${p.er} ${p.er * .9} ${p.er * 2} 0" stroke="#3A2620" stroke-width="${p.er * .32}" stroke-linecap="round" fill="none"/>`).join('') : '';
+  return `<svg class="monkey-svg ${cls}" viewBox="0 -44 ${p.w} ${p.h + 64}" aria-label="Mochi">
+    <ellipse cx="${p.w / 2}" cy="${p.h + 6}" rx="${p.w * .36}" ry="${p.w * .045}" fill="rgba(67,48,46,.12)"/>
+    <image href="${p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>
+    ${sleepy}<g transform="${p.head}">${wear}</g>${extra}</svg>`;
+}
+
 export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
-  const wear = OUTFIT_ART[outfit] || '';
   if (stage === 'baby') {
-    return `<svg class="monkey-svg baby" viewBox="0 0 200 230" aria-label="Baby monkey">${FURG}
-      <ellipse cx="100" cy="216" rx="64" ry="9" fill="rgba(67,48,46,.12)"/>
-      <g transform="translate(22 26) scale(.78)">${monkeyHead(mood, wear)}</g>
-      <circle cx="66" cy="148" r="11" fill="${FURF}" ${soft()}/><circle cx="134" cy="148" r="11" fill="${FURF}" ${soft()}/>
-      <path d="M30 152l16-14 14 16 16-18 16 18 16-18 16 18 16-18 14 16 16-14c6 32-10 58-70 58S24 184 30 152Z" fill="#FFF8E0" stroke="${BUTTER_2}" stroke-width="5" stroke-linejoin="round"/>
-      <circle cx="68" cy="184" r="9" fill="${BLUE}"/><circle cx="134" cy="178" r="12" fill="${BLUE}"/>
-    </svg>`;
+    const shell = `<path d="M20 250l26-24 24 26 26-28 26 28 26-28 26 28 26-28 24 26 26-24c10 60-18 118-128 118S10 310 20 250Z" fill="#FFF8E0" stroke="${BUTTER_2}" stroke-width="7" stroke-linejoin="round"/>
+      <circle cx="80" cy="310" r="14" fill="${BLUE}"/><circle cx="200" cy="300" r="18" fill="${BLUE}"/>`;
+    return picSVG('mochi2', mood, outfit, 'baby', shell);
   }
-  // lanky baby-monkey proportions: smallish head, slim bean body, long thin arms and legs
-  const s = stage === 'kid' ? 0.88 : 1;
-  const flower = '';
-  const wave = mood === 'happy';
-  const rightArm = wave ? limb('M124 124c12 6 20-4 24-22 2-8 4-14 6-20', 8) +
-      `<g transform="translate(155 76) rotate(14)"><rect x="-6" y="-14" width="5" height="16" rx="2.5" fill="${LIMB}" ${soft(1.5)}/><rect x="1" y="-14" width="5" height="16" rx="2.5" fill="${LIMB}" ${soft(1.5)}/><circle cx="0" cy="3" r="7" fill="${LIMB}" ${soft(1.5)}/></g>`
-    : limb('M124 124c10 10 14 30 12 50', 8) + `<circle cx="136" cy="178" r="6.5" fill="${LIMB}" ${soft(1.5)}/>`;
-  return `<svg class="monkey-svg ${stage}" viewBox="0 0 200 260" aria-label="Monkey">${FURG}
-    <ellipse cx="100" cy="250" rx="50" ry="7" fill="rgba(67,48,46,.12)"/>
-    <g transform="translate(${100 - 100 * s} ${260 - 260 * s}) scale(${s})">
-      ${limb('M114 192c30 10 52-4 50-26-2-14-16-14-18-4', 6)}
-      ${limb('M92 186c-4 18-10 30-12 54', 9)}${limb('M108 186c4 18 10 30 12 54', 9)}
-      <ellipse cx="76" cy="243" rx="11" ry="6" fill="${LIMB}" ${soft(1.5)}/><ellipse cx="124" cy="243" rx="11" ry="6" fill="${LIMB}" ${soft(1.5)}/>
-      <path d="M100 116c-16 0-24 15-24 37 0 24 9 39 24 39s24-15 24-39c0-22-8-37-24-37Z" fill="${FURF}" ${soft()}/>
-      ${limb('M76 124c-10 10-14 30-12 50', 8)}<circle cx="64" cy="178" r="6.5" fill="${LIMB}" ${soft(1.5)}/>
-      ${rightArm}
-      <g transform="translate(36 10) scale(.64)">${monkeyHead(mood, wear + flower)}</g>
-    </g>
-  </svg>`;
+  return picSVG(stage === 'kid' ? 'mochi2' : 'mochi', mood, outfit, stage);
 }
 
 // Two monkeys squished cheek to cheek, for the "kiss first" card.
 export function kissSVG() {
-  return `<svg class="kiss-svg" viewBox="0 0 250 190" aria-label="Two monkeys cheek to cheek">${FURG}
-    <ellipse cx="128" cy="180" rx="96" ry="8" fill="rgba(67,48,46,.12)"/>
-    <g transform="translate(-6 0) scale(1.02)">${monkeyHead('joy')}</g>
-    <g transform="translate(106 38) scale(.8)">${monkeyHead('joy')}</g>
-    <path d="M150 34c-7-5-11-8-11-12a5 5 0 0 1 11-2 5 5 0 0 1 11 2c0 4-4 7-11 12Z" fill="${D_PINK}" stroke="${D_INK}" stroke-width="2.5"/>
-    <path d="M172 18c-4-3-6-4.5-6-6.5a2.8 2.8 0 0 1 6-1.2 2.8 2.8 0 0 1 6 1.2c0 2-2 3.5-6 6.5Z" fill="${D_PINK}" stroke="${D_INK}" stroke-width="2"/>
+  return `<svg class="kiss-svg" viewBox="0 -30 506 500" aria-label="Two monkeys cheek to cheek">
+    <ellipse cx="253" cy="456" rx="190" ry="16" fill="rgba(67,48,46,.12)"/>
+    <image href="assets/hug.webp" x="0" y="0" width="506" height="451"/>
+    <path d="M272 10c-12-8-19-13-19-20a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 7-7 12-19 20Z" fill="#F2A69C" stroke="#7A4B32" stroke-width="3"/>
+    <path d="M310-12c-7-5-11-8-11-12a5 5 0 0 1 11-2 5 5 0 0 1 11 2c0 4-4 7-11 12Z" fill="#F2A69C" stroke="#7A4B32" stroke-width="2.5"/>
   </svg>`;
 }
