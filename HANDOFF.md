@@ -1,0 +1,65 @@
+# Us: handoff notes
+
+"Us" is our couple app: a PWA with Mochi the pet monkey, lists, a shared book, This or That, and more.
+
+- **Live site:** https://thanidabkv.github.io/us-app
+- **Code:** GitHub repo `thanidabkv/us-app`. GitHub Pages publishes the `main` branch, so whatever is on `main` is live a minute or two after a push.
+- **Sync:** Firebase project `us-app-e4b5d` (Firestore). `config.js` is meant to be public. The data is protected by the Firestore rules, which only let our two accounts in.
+
+## 1. Get set up
+
+1. Accept the GitHub collaborator invite (check your email or github.com/notifications).
+2. Install **GitHub Desktop**, then choose **File → Clone repository → thanidabkv/us-app**.
+3. Optional: open the folder in **Claude Code** (the desktop app's Code tab) and ask it for changes in plain words. That's how all of this was built.
+
+## 2. Try changes on your computer before they go live
+
+The app is plain HTML/CSS/JS with no build step. From the project folder:
+
+```bash
+python3 -m http.server 8792
+```
+
+Then open http://localhost:8792.
+
+**Careful:** with the normal `config.js`, the local copy talks to our **real** synced data. To experiment safely, temporarily change `export const firebaseConfig = {...}` to `export const firebaseConfig = null;`. That saves only in your browser. **Don't commit that change.**
+
+## 3. Publish
+
+In GitHub Desktop: write a summary, click **Commit to main**, then click **Push origin**. The site updates within a couple of minutes. If the phone still shows the old version, close and reopen the app (it caches).
+
+## Where things are
+
+| File | What it does |
+| --- | --- |
+| `index.html` | App shell |
+| `app.js` | All screens, actions, and Mochi's care logic (feed menu `FOODS`, reactions `reactionFor`, idle face `faceFor`) |
+| `art.js` | Mochi's drawing: picture plus doodle faces (`doodleFace`), outfits (`OUTFIT_ART`), props like the heart/confetti/banana hat (`propSVG`), the hug card (`kissSVG`), food icons |
+| `store.js` | Saving and Firebase sync |
+| `styles.css` | Look and theme (yellow theme for Lumi = `[data-theme="p1"]`) |
+| `stickers.js`, `map.js` | Stickers and map |
+| `sw.js`, `manifest.json`, `icons/` | Installable-app bits |
+| `assets/` | Mochi sprites (`mochi-px`, `mochi2-px`, `hug2-px`) and food sprites (`food-*.webp`) |
+| `tools/art/` | Scripts that make those sprites (see below) |
+
+### Mochi's art
+
+- **Stages:** baby is the small Mochi in an eggshell, kid is the small Mochi, grown-up is the big Mochi.
+- **Faces:** drawn on top of the picture in `art.js`. Moods: `happy, okay, sad, cry, sleep, joy, look, love, squee, content, wink, yum, drool, chill, smart`.
+- **Sprites:** to change ears, tail, colors or pixel size, edit the scripts in `tools/art/`, then run:
+
+```bash
+pip3 install pillow numpy
+```
+
+```bash
+sh tools/art/build.sh
+```
+
+It rebuilds everything in `assets/` from the smooth originals in `tools/art/src/`. Check images land in `tools/art/preview/`.
+
+## Ideas / not done yet
+
+- Food is pixel sprites drawn in code. A Gemini-made realistic food set was considered but not used.
+- Don't add other people's photos (e.g. Pinterest) to the repo. It's public.
+- `firestore.rules` is deliberately **not** in the repo. Ask Lumi if you need to change who can sign in.
