@@ -105,22 +105,24 @@ const PICS = {
   mochi2: { src: 'assets/mochi2.webp', w: 297, h: 380, eyes: [[105, 140], [190, 140]], er: 16, head: 'translate(-47 -52) scale(1.94)' },
 };
 const SKIN = '#F2D3AE';
-function picSVG(key, mood, outfit, cls, extra = '') {
+function picSVG(key, mood, outfit, cls, extra = '', size = 1) {
   const p = PICS[key], wear = OUTFIT_ART[outfit] || '';
+  const F = PICS.mochi, fw = F.w, fh = F.h, s = (fh / p.h) * size, ox = (fw - p.w * s) / 2, oy = fh - p.h * s;
   const sleepy = mood === 'sleep' ? p.eyes.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${p.er + 3}" ry="${p.er + 3}" fill="${SKIN}"/><path d="M${x - p.er} ${y - 2}q${p.er} ${p.er * .9} ${p.er * 2} 0" stroke="#3A2620" stroke-width="${p.er * .32}" stroke-linecap="round" fill="none"/>`).join('') : '';
-  return `<svg class="monkey-svg ${cls}" viewBox="0 -44 ${p.w} ${p.h + 64}" aria-label="Mochi">
-    <ellipse cx="${p.w / 2}" cy="${p.h + 6}" rx="${p.w * .36}" ry="${p.w * .045}" fill="rgba(67,48,46,.12)"/>
+  return `<svg class="monkey-svg ${cls}" viewBox="0 -44 ${fw} ${fh + 64}" aria-label="Mochi">
+    <ellipse cx="${fw / 2}" cy="${fh + 6}" rx="${p.w * s * .36}" ry="${p.w * s * .045}" fill="rgba(67,48,46,.12)"/>
+    <g transform="translate(${ox} ${oy}) scale(${s})">
     <image href="${p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>
-    ${sleepy}<g transform="${p.head}">${wear}</g>${extra}</svg>`;
+    ${sleepy}<g transform="${p.head}">${wear}</g>${extra}</g></svg>`;
 }
 
 export function monkeySVG(stage = 'baby', mood = 'happy', outfit = '') {
   if (stage === 'baby') {
     const shell = `<path d="M20 250l26-24 24 26 26-28 26 28 26-28 26 28 26-28 24 26 26-24c10 60-18 118-128 118S10 310 20 250Z" fill="#FFF8E0" stroke="${BUTTER_2}" stroke-width="7" stroke-linejoin="round"/>
       <circle cx="80" cy="310" r="14" fill="${BLUE}"/><circle cx="200" cy="300" r="18" fill="${BLUE}"/>`;
-    return picSVG('mochi2', mood, outfit, 'baby', shell);
+    return picSVG('mochi2', mood, outfit, 'baby', shell, .62);
   }
-  return picSVG(stage === 'kid' ? 'mochi2' : 'mochi', mood, outfit, stage);
+  return stage === 'kid' ? picSVG('mochi2', mood, outfit, 'kid', '', .74) : picSVG('mochi', mood, outfit, 'grown');
 }
 
 // Two monkeys squished cheek to cheek, for the "kiss first" card.
@@ -132,3 +134,22 @@ export function kissSVG() {
     <path d="M310-12c-7-5-11-8-11-12a5 5 0 0 1 11-2 5 5 0 0 1 11 2c0 4-4 7-11 12Z" fill="#F2A69C" stroke="#7A4B32" stroke-width="2.5"/>
   </svg>`;
 }
+
+// Soft, shaded icons that match the plush Mochi (feed / play / cuddle and their bursts).
+const SOFT = {
+  banana: `<defs><linearGradient id="si-ban" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE98A"/><stop offset="1" stop-color="#EDBB3E"/></linearGradient></defs>
+    <path d="M10 14c2 14 12 24 26 24 4 0 7-1 9-3-12 0-22-8-27-21Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
+    <path d="M10 14c2 14 12 24 26 24 4 0 7-1 9-3-12 0-22-8-27-21Z" fill="url(#si-ban)"/>
+    <path d="M15 17c4 9 11 15 20 17" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    <path d="M10 14c-1-3 0-6 2-7l3 6Z" fill="#8A6A3B"/><circle cx="44.5" cy="35" r="1.8" fill="#8A6A3B"/>`,
+  ball: `<defs><radialGradient id="si-ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#F2F7A8"/><stop offset="1" stop-color="#B9CC4E"/></radialGradient></defs>
+    <circle cx="24" cy="27" r="16" fill="rgba(90,45,30,.16)"/><circle cx="24" cy="25" r="16" fill="url(#si-ball)"/>
+    <path d="M12 14c6 6 6 16 0 22M36 14c-6 6-6 16 0 22" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".9"/>
+    <ellipse cx="18" cy="16" rx="5" ry="3" fill="#fff" opacity=".55" transform="rotate(-30 18 16)"/>`,
+  heart: `<defs><radialGradient id="si-heart" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FFC1B8"/><stop offset="1" stop-color="#E0635B"/></radialGradient></defs>
+    <path d="M24 42C10 33 5 26 5 18a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 24Z" fill="rgba(90,45,30,.16)" transform="translate(0 2)"/>
+    <path d="M24 42C10 33 5 26 5 18a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 24Z" fill="url(#si-heart)"/>
+    <ellipse cx="15" cy="16" rx="4.5" ry="3" fill="#fff" opacity=".6" transform="rotate(-35 15 16)"/>`,
+};
+SOFT.hearts = SOFT.heart; SOFT.sparkle = SOFT.heart;
+export const softIcon = (name) => SOFT[name] ? `<svg class="st soft" viewBox="0 0 48 48" aria-hidden="true">${SOFT[name]}</svg>` : null;

@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { eggSVG, monkeySVG, kissSVG } from './art.js';
+import { eggSVG, monkeySVG, kissSVG, softIcon } from './art.js';
 import { st, STICKER_PICKS } from './stickers.js';
 import { loadMap } from './map.js';
 
@@ -616,7 +616,7 @@ function viewDays() {
 // Pet — raise a monkey together, starting from an egg
 function viewPet() {
   const p = petNow();
-  const fx = ui.fx ? `<span class="fx" data-k="fx-${ui.fx.n}">${st(ui.fx.e)}</span>` : '';
+  const fx = ui.fx ? `<span class="fx" data-k="fx-${ui.fx.n}">${softIcon(ui.fx.e) || st(ui.fx.e)}</span>` : '';
   if (p.stage !== 'hatched') {
     const w1 = Math.min(p.warm.p1 || 0, PET_TARGET), w2 = Math.min(p.warm.p2 || 0, PET_TARGET);
     const prog = (w1 + w2) / (PET_TARGET * 2);
@@ -660,7 +660,7 @@ function viewPet() {
       ${stat('Happy', st('balloon'), p.happy, 'happy')}
       ${lv.next ? stat(`Grows up at ${lv.next} love`, st('sparkle'), Math.round((p.xp / lv.next) * 100), 'xp') : `<p class="center small"> ${p.xp} love points — fully grown!</p>`}
     </div>
-    <div class="pet-actions">${Object.entries(PET_ACTS).map(([k, a]) => `<button class="pet-btn ${k}" data-act="pet-act" data-v="${k}"><span>${st(a.emoji)}</span>${a.label}</button>`).join('')}</div>
+    <div class="pet-actions">${Object.entries(PET_ACTS).map(([k, a]) => `<button class="pet-btn ${k}" data-act="pet-act" data-v="${k}"><span>${softIcon(a.emoji) || st(a.emoji)}</span>${a.label}</button>`).join('')}</div>
     <h3 class="sec">Dress <em>up</em></h3>
     <div class="closet">
       <button class="outfit ${!p.outfit ? 'on' : ''}" data-act="wear" data-v=""><span>${monkeySVG('grown', 'happy', 'none')}</span><small>Nothing</small></button>
