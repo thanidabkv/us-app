@@ -561,6 +561,7 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 
 [data-theme="p1"] .budget .bar { background: rgba(67, 48, 46, .14); }
 [data-theme="p1"] .money input { background: rgba(67, 48, 46, .08); border-bottom-color: rgba(67, 48, 46, .4); }
+[data-theme="p1"] .budget .kicker, [data-theme="p1"] .teaser .kicker { color: var(--muted); }
 [data-theme="p1"] .hero-blob, [data-theme="p1"] .hero::before { opacity: .6; }
 
 /* feed menu */

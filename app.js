@@ -512,6 +512,7 @@ function itemRow(i) {
 // Filters only apply to the Date ideas list.
 const passFilters = (i) => (!ui.fCost || i.cost === ui.fCost) && (!ui.fType || i.type === ui.fType);
 
+const money = (n) => (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 function budgetCard() {
   const budget = +D().meta.app?.budget || 0;
   const now = new Date();
@@ -521,9 +522,9 @@ function budgetCard() {
   const month = now.toLocaleDateString(undefined, { month: 'long' });
   return `<section class="budget">
     <small class="kicker">Date budget · ${month}</small>
-    <div class="money"><b>$${spent.toLocaleString()}</b><span>of $</span><input data-bind="meta" data-id="app" data-field="budget" data-k="budget" inputmode="decimal" value="${budget || ''}" placeholder="150" aria-label="Monthly budget"></div>
+    <div class="money"><b>$${money(spent)}</b><span>of $</span><input data-bind="meta" data-id="app" data-field="budget" data-k="budget" inputmode="decimal" value="${budget || ''}" placeholder="150" aria-label="Monthly budget"></div>
     <div class="bar ${spent > budget && budget ? 'over' : ''}"><i style="width:${pct}%"></i></div>
-    <small>${!budget ? 'Type a monthly budget above' : spent > budget ? `Over by $${(spent - budget).toLocaleString()}` : `$${(budget - spent).toLocaleString()} left for dates this month`}</small>
+    <small>${!budget ? 'Type a monthly budget above' : spent > budget ? `Over by $${money(spent - budget)}` : `$${money(budget - spent)} left for dates this month`}</small>
   </section>`;
 }
 
@@ -715,39 +716,39 @@ const TOT = [
   ['Fries', 'Onion rings'], ['Comedy', 'Horror'], ['Bubble tea', 'Smoothie'], ['Theme park', 'Museum'], ['Sleep in', 'Wake up early'],
   ['Sneakers', 'Boots'], ['Cook at home', 'Takeout'], ['Snow', 'Sand'], ['Slow dance', 'Silly dance'], ['Stay up talking', 'Fall asleep early'],
 ];
-const totAns = (qi, who) => D().meta.tot?.[`q${qi}_${who}`];
-// one shared question per day, the same on both phones
+// Answers are saved per day. The 40 questions repeat, so each round gets its own keys
+// (round 0 keeps the original `q{n}_{who}` keys); otherwise a repeated question would already look answered.
 const TOT_START = new Date(2026, 11, 8);
-function totToday() {
-  const t = new Date(); t.setHours(0, 0, 0, 0);
-  const days = Math.round((t - TOT_START) / 864e5);
-  return ((days % TOT.length) + TOT.length) % TOT.length;
-}
-const totPending = () => ui.me && totAns(totToday(), ui.me) == null;
+const totDay = () => Math.round((today() - TOT_START) / 864e5);
+const totQ = (day) => ((day % TOT.length) + TOT.length) % TOT.length;
+const totKey = (day, who) => { const r = Math.floor(day / TOT.length); return `${r > 0 ? `r${r}_` : ''}q${totQ(day)}_${who}`; };
+const totAns = (day, who) => D().meta.tot?.[totKey(day, who)];
+const totPending = () => ui.me && totAns(totDay(), ui.me) == null;
 function viewTot() {
   const me = ui.me, them = other(me);
-  const both = TOT.map((_, qi) => qi).filter((qi) => totAns(qi, me) != null && totAns(qi, them) != null);
-  const matches = both.filter((qi) => totAns(qi, me) === totAns(qi, them)).length;
-  const q = totToday(), mine = totAns(q, me), theirs = totAns(q, them);
-  const pick = (qi, who) => TOT[qi][totAns(qi, who)];
+  const days = Array.from({ length: Math.max(0, totDay() + 1) }, (_, d) => d);
+  const both = days.filter((d) => totAns(d, me) != null && totAns(d, them) != null);
+  const matches = both.filter((d) => totAns(d, me) === totAns(d, them)).length;
+  const day = totDay(), q = totQ(day), mine = totAns(day, me), theirs = totAns(day, them);
+  const pick = (d, who) => TOT[totQ(d)][totAns(d, who)];
   const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const card = mine == null
-    ? `<section class="tot" data-k="tot-${q}">
+    ? `<section class="tot" data-k="tot-${day}">
         <small class="kicker">Today's question · ${today}</small>
         <div class="tot-pair">
-          <button class="tot-opt a" data-act="tot" data-i="${q}" data-v="0">${esc(TOT[q][0])}</button>
+          <button class="tot-opt a" data-act="tot" data-i="${day}" data-v="0">${esc(TOT[q][0])}</button>
           <span class="tot-or">or</span>
-          <button class="tot-opt b" data-act="tot" data-i="${q}" data-v="1">${esc(TOT[q][1])}</button>
+          <button class="tot-opt b" data-act="tot" data-i="${day}" data-v="1">${esc(TOT[q][1])}</button>
         </div>
         ${theirs != null ? `<p class="muted small tot-hint">${esc(nameOf(them))} already answered. Pick to see!</p>` : ''}</section>`
-    : `<section class="tot done" data-k="tot-done-${q}">
+    : `<section class="tot done" data-k="tot-done-${day}">
         <small class="kicker">Today's question · ${today}</small>
         <p class="tot-q">${esc(TOT[q][0])} <em>or</em> ${esc(TOT[q][1])}</p>
         ${theirs == null
-          ? `<div class="tot-reveal wait">You picked <b>${esc(pick(q, me))}</b>. Waiting for ${esc(nameOf(them))}…</div>`
+          ? `<div class="tot-reveal wait">You picked <b>${esc(pick(day, me))}</b>. Waiting for ${esc(nameOf(them))}…</div>`
           : mine === theirs
-            ? `<div class="tot-reveal match">${st('hearts')} You both picked <b>${esc(pick(q, me))}</b>!</div>`
-            : `<div class="tot-reveal">You: <b>${esc(pick(q, me))}</b> · ${esc(nameOf(them))}: <b>${esc(pick(q, them))}</b></div>`}
+            ? `<div class="tot-reveal match">${st('hearts')} You both picked <b>${esc(pick(day, me))}</b>!</div>`
+            : `<div class="tot-reveal">You: <b>${esc(pick(day, me))}</b> · ${esc(nameOf(them))}: <b>${esc(pick(day, them))}</b></div>`}
         <p class="muted small">New question tomorrow</p></section>`;
   return `
     <div class="map-stats">
@@ -756,9 +757,9 @@ function viewTot() {
       <p class="muted small">One question a day. Once you've both answered, you'll see if you match.</p>
     </div>
     ${card}
-    ${both.length ? `<h3 class="sec">Your <em>answers</em></h3><ul class="items tot-list">${both.slice().reverse().map((qi) => `<li class="item ${totAns(qi, me) === totAns(qi, them) ? 'same' : ''}">
-      <span class="item-body"><span>${esc(TOT[qi][0])} or ${esc(TOT[qi][1])}</span><small>${esc(nameOf('p1'))}: ${esc(pick(qi, 'p1'))} · ${esc(nameOf('p2'))}: ${esc(pick(qi, 'p2'))}</small></span>
-      ${totAns(qi, me) === totAns(qi, them) ? `<span class="tot-heart">${st('heart')}</span>` : ''}</li>`).join('')}</ul>` : ''}`;
+    ${both.length ? `<h3 class="sec">Your <em>answers</em></h3><ul class="items tot-list">${both.slice().reverse().map((d) => `<li class="item ${totAns(d, me) === totAns(d, them) ? 'same' : ''}">
+      <span class="item-body"><span>${esc(TOT[totQ(d)][0])} or ${esc(TOT[totQ(d)][1])}</span><small>${esc(nameOf('p1'))}: ${esc(pick(d, 'p1'))} · ${esc(nameOf('p2'))}: ${esc(pick(d, 'p2'))}</small></span>
+      ${totAns(d, me) === totAns(d, them) ? `<span class="tot-heart">${st('heart')}</span>` : ''}</li>`).join('')}</ul>` : ''}`;
 }
 
 // Love coupons — write them for each other, redeem once
@@ -894,7 +895,7 @@ function sheetHTML() {
       <div class="seg">${['p1', 'p2'].map((id) => `<button class="${ui.me === id ? 'on' : ''}" data-act="iam" data-v="${id}">${esc(nameOf(id))}</button>`).join('')}</div>
       <label class="lbl">Sync</label>
       ${store.mode === 'local'
-        ? `<div class="card butter"><b>Saved on this phone only</b><p class="small">Connect Firebase (see SETUP.md) so you and ${esc(nameOf(other(ui.me)))} share everything.</p></div>
+        ? `<div class="card butter"><b>Saved on this phone only</b><p class="small">Turn on Firebase in config.js so you and ${esc(nameOf(other(ui.me)))} share everything.</p></div>
            <button class="btn danger wide" data-act="reset-local">Start over on this phone</button>`
         : `<div class="card blue"><b>Syncing ✓</b><p class="small">Opened with your secret code</p></div><button class="btn danger wide" data-act="signout">Log out on this phone</button><p class="muted small">You'd need the secret code to get back in. Nothing gets deleted.</p>`}`;
 
@@ -1228,7 +1229,7 @@ document.addEventListener('click', (e) => {
     case 'first-emoji': store.set('firsts', id, { emoji: v }); break;
     case 'first-del': if (confirm('Delete this first?')) { store.remove('firsts', id); setUI({ sheet: null }); } break;
 
-    case 'tot': if (i !== totToday() || totAns(i, ui.me) != null) break; store.set('meta', 'tot', { [`q${i}_${ui.me}`]: +v }); render(); break;
+    case 'tot': if (i !== totDay() || totAns(i, ui.me) != null) break; store.set('meta', 'tot', { [totKey(i, ui.me)]: +v }); render(); break;
 
     case 'coupon-idea': { const f = $('[data-k="cp-title"]'); if (f) { f.value = v; f.focus(); } break; }
     case 'coupon-use': {
@@ -1482,7 +1483,9 @@ document.addEventListener('submit', async (e) => {
   if (kind === 'place') {
     const raw = f.elements.t.value.trim();
     const k = f.dataset.kind;
-    const match = mapState.names[k].find((n) => n.toLowerCase() === raw.toLowerCase()) || raw;
+    const names = mapState.names[k];
+    const match = names.find((n) => n.toLowerCase() === raw.toLowerCase()) || (names.length ? null : raw);
+    if (raw && !match) { toast(`Couldn't find "${raw}" on the map. Pick one from the list`); return; }
     if (raw) { togglePlace(k, match, true); f.elements.t.value = ''; }
     return;
   }
@@ -1519,7 +1522,9 @@ document.addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
 }, { passive: true });
 
-$('#sheet').addEventListener('close', () => { if (ui.sheet) closeSheet(); });
+// Escape / swipe-down closes the dialog. Skip a late 'close' from a sheet that was already
+// replaced by a new one, or it would shut (and maybe delete) the new one.
+$('#sheet').addEventListener('close', () => { if (ui.sheet && !$('#sheet').open) closeSheet(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); }); // refresh countdowns
 setInterval(() => { if (!document.hidden && (ui.tab === 'pet' || ui.tab === 'home')) render(); }, 60000);
 window.addEventListener('store-error', (e) => toast(e.detail));
