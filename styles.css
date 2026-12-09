@@ -450,7 +450,8 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 .map-wrap { position: relative; }
 .map-box { overflow: hidden; touch-action: none; }
 .map-box path { vector-effect: non-scaling-stroke; }
-.map-box path.us { stroke-width: .35; }
+.map-box path.us { fill: #E9DCBC; stroke: #CDBB93; stroke-width: .6; }
+.map-box path.us:hover { fill: var(--latte-2); }
 .map-box path.us.on { fill: var(--butter-2); } .map-box path.us.on:hover { fill: #E9CB5E; }
 .map-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
 .map-zoom button { min-width: 34px; height: 34px; padding: 0 9px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-weight: 800; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }
