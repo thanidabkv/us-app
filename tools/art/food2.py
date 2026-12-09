@@ -43,3 +43,24 @@ for name, fn in (('apple', apple), ('riceball', riceball), ('milk', milk), ('coo
     out = sprite(fn().resize((144, 144), Image.LANCZOS), n=12, b=3)
     out.save(A + f'food-{name}.webp', 'WEBP', lossless=True, method=6)
     c = Image.new('RGB', out.size, (255, 249, 232)); c.paste(out, (0, 0), out); c.resize((288, 288), Image.NEAREST).save(f'food-{name}.png')
+
+def gift():
+    # robin's-egg blue gift box with a white satin ribbon and bow
+    box = mask(lambda d: d.rounded_rectangle((80, 210, 400, 450), 26, fill=255))
+    lid = mask(lambda d: d.rounded_rectangle((60, 160, 420, 250), 24, fill=255))
+    im = plush(box, (129, 216, 208), (88, 176, 168), (178, 236, 230))
+    im.alpha_composite(plush(lid, (138, 222, 214), (92, 180, 172), (188, 240, 234)))
+    W_ = (248, 248, 244); Sh = (190, 198, 196); L_ = (255, 255, 255)
+    band = mask(lambda d: (d.rectangle((215, 160, 265, 450), fill=255)))
+    im.alpha_composite(plush(band, W_, Sh, L_))
+    bow = mask(lambda d: (d.ellipse((120, 70, 245, 175), fill=255), d.ellipse((235, 70, 360, 175), fill=255)))
+    hole = mask(lambda d: (d.ellipse((160, 105, 225, 150), fill=255), d.ellipse((255, 105, 320, 150), fill=255)))
+    bow = Image.fromarray(((np.array(bow) > 0) & (np.array(hole) == 0)).astype('uint8') * 255)
+    im.alpha_composite(plush(bow, W_, Sh, L_))
+    im.alpha_composite(plush(mask(lambda d: d.ellipse((212, 120, 268, 176), fill=255)), W_, Sh, L_))
+    return im
+
+if __name__ == '__main__':
+    out = sprite(gift().resize((144, 144), Image.LANCZOS), n=12, b=3)
+    out.save(A + 'food-gift.webp', 'WEBP', lossless=True, method=6)
+    c = Image.new('RGB', out.size, (255, 255, 255)); c.paste(out, (0, 0), out); c.resize((288, 288), Image.NEAREST).save('food-gift.png')

@@ -87,8 +87,9 @@ function petNow() {
 const petLevel = (xp) => (xp >= 250 ? { stage: 'grown', label: 'All grown up', next: null } : xp >= 80 ? { stage: 'kid', label: 'Little monkey', next: 250 } : { stage: 'baby', label: 'Baby', next: 80 });
 const petMood = (p) => { const m = (p.hunger + p.happy) / 2; return m >= 65 ? 'happy' : m >= 35 ? 'okay' : 'sad'; };
 // The face Mochi shows when nothing is happening: drools when hungry, sobs when very sad.
-// With no outfit on, a happy Mochi balances a banana on its head.
-const idleProp = (p, mood) => (!p.outfit && mood === 'happy' ? 'bananahat' : '');
+// On a birthday Mochi holds a gift box; otherwise, with no outfit on, a happy Mochi balances a banana on its head.
+const isBirthday = () => outfitInSeason({ days: () => [D().events.bday_p1?.date, D().events.bday_p2?.date], span: 0 });
+const idleProp = (p, mood) => (isBirthday() ? 'gift' : !p.outfit && mood === 'happy' ? 'bananahat' : '');
 const faceFor = (p, mood) => (mood === 'sad' && p.happy < 20 ? 'cry' : p.hunger < 35 ? 'drool' : mood);
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const warmedToday = (p, id) => (p.lastWarm || {})[id] === dayKey();
@@ -766,7 +767,7 @@ function viewTot() {
 const COUPON_IDEAS = ['One free back rub', 'Breakfast in bed', 'I pick the movie', 'Dinner is on me', 'One big hug, anytime', 'Win one argument', 'A whole day of yes', 'Date night of your choice'];
 function couponCard(c, mine) {
   return `<div class="coupon ${c.redeemed ? 'used' : ''}">
-    <span class="c-st">${st(c.emoji || 'heart')}</span>
+    <span class="c-st">${c.emoji ? st(c.emoji) : softIcon('gift')}</span>
     <span class="grow"><small class="kicker">${mine ? `For ${esc(nameOf(c.to))}` : `From ${esc(nameOf(c.from))}`}</small><b>${esc(c.title)}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}
       ${c.redeemed ? `<small class="c-used">Used ${fmt(new Date(c.redeemedAt))}</small>` : ''}</span>
     ${!mine && !c.redeemed ? `<button class="btn" data-act="coupon-use" data-id="${c.id}">Use</button>` : ''}
@@ -1050,6 +1051,7 @@ function patch(target, html) {
 function render() {
   if (ui.me) localStorage.setItem('us:theme', ui.me);
   document.documentElement.dataset.theme = ui.me || localStorage.getItem('us:theme') || '';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#FFF9E3');
   patch($('#app'), appHTML());
   paintMap();
   const dlg = $('#sheet');
@@ -1236,7 +1238,7 @@ document.addEventListener('click', (e) => {
       const c = D().coupons[id];
       if (c && confirm(`Use "${c.title}"? ${nameOf(c.from)} will see that you used it.`)) {
         store.set('coupons', id, { redeemed: true, redeemedAt: Date.now() });
-        burst('heart'); toast(`Coupon used! Go collect from ${nameOf(c.from)}`);
+        burst('gift', { mood: 'joy', prop: 'gift' }); toast(`Coupon used! Go collect from ${nameOf(c.from)}`);
       }
       break;
     }

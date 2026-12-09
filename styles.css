@@ -30,6 +30,19 @@
   --on-solid-dim: rgba(67, 48, 46, .45);
   --fab: var(--paper);
 }
+/* LuLu's phone: robin's-egg blue fills, white accents, deep teal ink */
+[data-theme="p2"] {
+  --burg: #173F3D;
+  --burg-2: #0E2B29;
+  --bg: #F1FAF9;
+  --paper: #FFFFFF;
+  --line: rgba(23, 63, 61, .12);
+  --muted: rgba(23, 63, 61, .6);
+  --solid: #81D8D0;
+  --on-solid: #0F3F3C;
+  --on-solid-dim: rgba(15, 63, 60, .45);
+  --fab: #FFFFFF;
+}
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--burg); font: 500 16px/1.45 var(--sans); }
 body { min-height: 100dvh; }
@@ -499,7 +512,11 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 .coupon-tile > .st { width: 40px; height: 40px; }
 .coupon-tile .grow { flex: 1; display: flex; flex-direction: column; } .coupon-tile small { color: var(--muted); font-weight: 600; }
 .coupon-tile .when svg { width: 20px; height: 20px; }
-.coupon { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 16px 16px 16px 18px; background: var(--butter); border: 2px dashed rgba(67, 48, 46, .35); border-radius: 22px; }
+/* coupons look like robin's-egg gift boxes tied with a white ribbon */
+.coupon { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 16px 16px 16px 18px; color: #173F3D;
+  background: linear-gradient(90deg, transparent 62px, rgba(255, 255, 255, .95) 62px, rgba(255, 255, 255, .95) 74px, transparent 74px), #BFEAE5;
+  border: 2px solid #81D8D0; border-radius: 22px; box-shadow: 0 3px 0 rgba(23, 63, 61, .08); }
+.coupon .grow { padding-left: 12px; }
 .coupon::before, .coupon::after { content: ''; position: absolute; top: 50%; width: 18px; height: 18px; margin-top: -9px; background: var(--bg); border-radius: 50%; }
 .coupon::before { left: -10px; } .coupon::after { right: -10px; }
 .coupon .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -563,6 +580,11 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 [data-theme="p1"] .money input { background: rgba(67, 48, 46, .08); border-bottom-color: rgba(67, 48, 46, .4); }
 [data-theme="p1"] .budget .kicker, [data-theme="p1"] .teaser .kicker { color: var(--muted); }
 [data-theme="p1"] .hero-blob, [data-theme="p1"] .hero::before { opacity: .6; }
+[data-theme="p2"] .budget .bar { background: rgba(15, 63, 60, .14); }
+[data-theme="p2"] .money input { background: rgba(255, 255, 255, .45); border-bottom-color: rgba(15, 63, 60, .4); }
+[data-theme="p2"] .budget .kicker, [data-theme="p2"] .teaser .kicker { color: var(--muted); }
+[data-theme="p2"] .hero-blob, [data-theme="p2"] .hero::before { opacity: .6; }
+[data-theme="p2"] .hero { background: #CDEFEB; }
 
 /* feed menu */
 .food-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 8px; }
