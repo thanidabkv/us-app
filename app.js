@@ -68,7 +68,15 @@ const REQUESTS = [
   'Send each other a silly selfie', 'Hold hands for one whole minute', 'Tell your favorite memory of us', 'Say goodnight on a call',
   'Compliment each other', 'Try a snack you have never had', 'Write each other a tiny note', 'Play a game together', 'Share something that made you smile today',
 ];
-const todayRequest = () => { let h = 0; for (const c of dayKey()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return REQUESTS[h % REQUESTS.length]; };
+// From Dec 1 to Christmas, Mochi asks for festive things instead.
+const XMAS_REQUESTS = [
+  'Drink hot cocoa together', 'Watch a Christmas movie', 'Look at Christmas lights', 'Bake or buy a Christmas cookie',
+  'Share your favorite Christmas song', 'Wear something red or green today', 'Make a tiny snowflake for each other',
+  'Tell each other your best Christmas memory', 'Plan a cozy Christmas date', 'Wrap something cute for each other',
+];
+const isDecember = () => today().getMonth() === 11;
+const isChristmas = () => { const md = dayKey().slice(5); return md === '12-24' || md === '12-25'; };
+const todayRequest = () => { let h = 0; for (const c of dayKey()) h = (h * 31 + c.charCodeAt(0)) >>> 0; const list = isDecember() && dayKey().slice(5) <= '12-25' ? XMAS_REQUESTS : REQUESTS; return list[h % list.length]; };
 // Monkey outfits unlock when their holiday comes around, then stay in the closet.
 const OUTFITS = [
   { id: 'santa', name: 'Santa hat', hint: 'Unlocks in December', from: '12-01', to: '12-31' },
@@ -98,9 +106,9 @@ function petNow() {
 const petLevel = (xp) => (xp >= 250 ? { stage: 'grown', label: 'All grown up', next: null } : xp >= 80 ? { stage: 'kid', label: 'Little monkey', next: 250 } : { stage: 'baby', label: 'Baby', next: 80 });
 const petMood = (p) => { const m = (p.hunger + p.happy) / 2; return m >= 65 ? 'happy' : m >= 35 ? 'okay' : 'sad'; };
 // The face Mochi shows when nothing is happening: drools when hungry, sobs when very sad.
-// On a birthday Mochi holds a gift box; otherwise, with no outfit on, a happy Mochi balances a banana on its head.
+// On a birthday or at Christmas Mochi holds a gift box; otherwise, with no outfit on, a happy Mochi balances a banana on its head.
 const isBirthday = () => outfitInSeason({ days: () => [D().events.bday_p1?.date, D().events.bday_p2?.date], span: 0 });
-const idleProp = (p, mood) => (isBirthday() ? 'gift' : !p.outfit && mood === 'happy' ? 'bananahat' : '');
+const idleProp = (p, mood) => (isBirthday() || isChristmas() ? 'gift' : !p.outfit && mood === 'happy' ? 'bananahat' : '');
 const faceFor = (p, mood) => (mood === 'sad' && p.happy < 20 ? 'cry' : p.hunger < 35 ? 'drool' : mood);
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const warmedToday = (p, id) => (p.lastWarm || {})[id] === dayKey();
@@ -315,7 +323,7 @@ function viewHome() {
   const pg = pages();
   const last = pg[pg.length - 1];
   const teasers = TEASERS.filter((t) => daysBetween(today(), parse(t.date)) >= 0);
-  const countdowns = ['bday_p1', 'bday_p2', 'anniv', 'valentine'].map((id) => D().events[id] && { id, ...D().events[id] }).filter(Boolean)
+  const countdowns = ['bday_p1', 'bday_p2', 'anniv', 'valentine', 'christmas'].map((id) => D().events[id] && { id, ...D().events[id] }).filter(Boolean)
     .sort((x, y) => (daysUntil(x) ?? 1e6) - (daysUntil(y) ?? 1e6));
   const pet = petNow();
   const nudge = (D().meta.nudges || {})[them];
@@ -334,6 +342,7 @@ function viewHome() {
       </div>
       ${next ? blob('blue hero-blob', `<small>D+${next.n}</small><b>${next.k || st('party')}</b><small>${next.k ? 'days to go' : 'today!'}</small>`) : blob('blue hero-blob', `<b>${st('heart')}</b>`)}
     </section>
+    ${isChristmas() ? `<div class="card xmas-card">${softIcon('gift')}<span class="grow"><b>Merry Christmas, ${esc(nameOf('p1'))} & ${esc(nameOf('p2'))}!</b><small>${dayKey().slice(5) === '12-24' ? 'Christmas Eve together' : 'Our Christmas together'}</small></span></div>` : ''}
 
     <section class="nudge-card ${fresh ? 'got' : ''}">
       ${fresh ? `<span class="nudge-st">${st(nudge.s || 'heart')}</span><span class="grow"><b>${esc(nameOf(them))} ${nudge.kind === 'night' ? 'said goodnight' : 'is thinking of you'}</b><small>${ago(nudge.at)}</small></span>`
@@ -368,7 +377,7 @@ function viewHome() {
 
     <div class="duo">
       <button class="tile-card pet-mini" data-act="tab" data-v="pet">
-        <span class="mini-art">${pet.stage === 'hatched' ? monkeySVG(petLevel(pet.xp).stage, isBedtime() ? 'sleep' : faceFor(pet, petMood(pet)), pet.outfit, isBedtime() ? '' : idleProp(pet, petMood(pet))) : eggSVG((Math.min(pet.warm.p1, PET_TARGET) + Math.min(pet.warm.p2, PET_TARGET)) / (PET_TARGET * 2))}</span>
+        <span class="mini-art">${pet.stage === 'hatched' ? monkeySVG(petLevel(pet.xp).stage, isBedtime() ? 'sleep' : faceFor(pet, petMood(pet)), pet.outfit, isBedtime() ? '' : idleProp(pet, petMood(pet))) : eggSVG((Math.min(pet.warm.p1, PET_TARGET) + Math.min(pet.warm.p2, PET_TARGET)) / (PET_TARGET * 2), isDecember())}</span>
         <b>${pet.stage === 'hatched' ? esc(pet.name || 'Our baby') : 'Our egg'}</b>
         <small>${pet.stage !== 'hatched' ? 'Warm it together' : pet.hunger < 35 ? 'Hungry!' : pet.happy < 35 ? 'Misses you' : 'Happy & loved'}</small>
       </button>
@@ -408,7 +417,7 @@ function bedtimeCard() {
   const p = petNow();
   return `<section class="bedtime" data-k="bedtime">
     <span class="moon">${st('moon')}</span>
-    <div class="bed-art">${p.stage === 'hatched' ? monkeySVG(petLevel(p.xp).stage, 'sleep', p.outfit) : eggSVG(0)}<span class="zzz">z<i>z</i><b>z</b></span></div>
+    <div class="bed-art">${p.stage === 'hatched' ? monkeySVG(petLevel(p.xp).stage, 'sleep', p.outfit) : eggSVG(0, isDecember())}<span class="zzz">z<i>z</i><b>z</b></span></div>
     <h3>It's past 1:30. Bedtime!</h3>
     <p>${p.stage === 'hatched' ? `${esc(p.name || 'Your baby')} is already asleep. ` : ''}Put the phone down and get some sleep, you two.</p>
     <div class="btn-row"><button class="btn soft" data-act="bed-ok">Okay, okay</button><button class="btn" data-act="goodnight">Say goodnight to ${esc(nameOf(other(ui.me)))}</button></div>
@@ -661,7 +670,7 @@ function viewPet() {
     const prog = (w1 + w2) / (PET_TARGET * 2);
     return `
       <section class="pet-stage butter">
-        <button class="pet-art egg ${prog === 0 ? 'still' : prog >= .5 ? 'shaky' : ''}" data-act="warm-ask" aria-label="Warm the egg">${eggSVG(prog)}</button>${fx}
+        <button class="pet-art egg ${prog === 0 ? 'still' : prog >= .5 ? 'shaky' : ''}" data-act="warm-ask" aria-label="Warm the egg">${eggSVG(prog, isDecember())}</button>${fx}
       </section>
       <h2 class="pet-title">${esc(HATCH_STEPS.filter((st_) => w1 + w2 >= st_.at).pop().title)}</h2>
       <p class="muted center">Warm it once a day, after a kiss. It only hatches once <b>both</b> of you have given it love.</p>
@@ -1116,6 +1125,8 @@ function render() {
   if (ui.me) localStorage.setItem('us:theme', ui.me);
   document.documentElement.dataset.theme = ui.me || localStorage.getItem('us:theme') || '';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#FFF9E3');
+  document.body.classList.toggle('snowy', isDecember());
+  if (isDecember() && !$('#snow')) document.body.insertAdjacentHTML('afterbegin', `<div id="snow" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 1.7) % 12}s;animation-duration:${9 + (i % 5) * 2}s"></i>`).join('')}</div>`);
   patch($('#app'), appHTML());
   paintMap();
   const dlg = $('#sheet');
@@ -1614,6 +1625,21 @@ function notices() {
   if (!seenC || fresh.length) localStorage.setItem('us:seenCoupons', JSON.stringify(used.map((c) => c.id)));
   if (fresh.length) toast(`${nameOf(them)} used your coupon: ${fresh[0].title}`);
 }
+// Adds the Christmas countdown and festive date ideas once (both phones check, the first one writes).
+let xmasBusy = false;
+function ensureChristmas() {
+  if (xmasBusy) return;
+  xmasBusy = true;
+  if (!D().events.christmas) store.set('events', 'christmas', { title: 'Christmas', emoji: 'gift', date: '2026-12-25', yearly: true, plan: [], notes: '' });
+  if (D().lists.dates && !D().meta.app?.xmasIdeas) {
+    store.set('meta', 'app', { xmasIdeas: true });
+    const now = Date.now();
+    [['Look at Christmas lights', 'free', 'outdoor'], ['Bake Christmas cookies', '$', 'cozy'], ['Christmas movie night with cocoa', 'free', 'cozy'],
+      ['Wrap gifts together', 'free', 'creative'], ['Christmas market date', '$$', 'food']]
+      .forEach(([text, cost, type], i) => store.set('items', uid(), { list: 'dates', text, cost, type, done: false, createdAt: now + i }));
+  }
+  xmasBusy = false;
+}
 function resetPetOnce() {
   const p = D().meta.pet;
   if (!p || p.reset === PET_RESET) return;
@@ -1631,7 +1657,7 @@ function unlockOutfits() {
 }
 store.on(() => {
   if (store.ready && !store.error && !seeded && !D().meta.app) { seeded = true; seed(); }
-  if (store.ready && !store.error) { resetPetOnce(); unlockOutfits(); notices(); }
+  if (store.ready && !store.error) { resetPetOnce(); ensureChristmas(); unlockOutfits(); notices(); }
   render();
 });
 render();

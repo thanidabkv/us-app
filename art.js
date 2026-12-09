@@ -4,7 +4,7 @@ const BUTTER = '#FFF1B5', BUTTER_2 = '#F4DD7E', BLUE = '#C1DBE8';
 
 // progress: 0..1 (how close to hatching)
 // The egg changes as you warm it: cracks at 25% and 50%, and from 75% Mochi peeks out through a hole.
-export function eggSVG(progress = 0) {
+export function eggSVG(progress = 0, santa = false) {
   const crack1 = progress >= 0.25 ? 1 : 0;
   const crack2 = progress >= 0.5 ? 1 : 0;
   const peek = progress >= 0.75;
@@ -21,6 +21,8 @@ export function eggSVG(progress = 0) {
       <circle cx="86" cy="112" r="4.5" fill="${INK}"/><circle cx="114" cy="112" r="4.5" fill="${INK}"/>` : ''}
     <path d="M52 140 L68 128 L80 142 L96 124 L110 140 L126 126 L140 140" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${crack1}"/>
     <path d="M${peek ? '140 96 L150 84 L146 74' : '84 60 L94 72 L88 82 L100 92'}" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${crack2}"/>
+    ${santa ? `<g transform="rotate(-12 100 30)"><path d="M62 40 C70 6 118 -4 140 14 C150 22 154 34 156 44 Z" fill="#D9574F"/><path d="M140 14 C156 18 166 30 168 44" stroke="#D9574F" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <circle cx="170" cy="48" r="10" fill="#FFFDF7"/><rect x="54" y="34" width="108" height="18" rx="9" fill="#FFFDF7"/></g>` : ''}
   </svg>`;
 }
 

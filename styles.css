@@ -611,3 +611,14 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 .food .st { width: 46px; height: 46px; margin-bottom: 4px; }
 .food b { font-weight: 700; font-size: 15px; }
 .food small { color: var(--muted); font-size: 12px; }
+
+/* December snow (small square flakes to match the pixel Mochi) */
+#snow { display: none; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+body.snowy #snow { display: block; }
+#snow i { position: absolute; top: -12px; width: 6px; height: 6px; background: #fff; border-radius: 1px; box-shadow: 0 0 0 1px rgba(151, 191, 214, .35); opacity: .9; animation: snowfall linear infinite; }
+#snow i:nth-child(3n) { width: 4px; height: 4px; opacity: .7; }
+@keyframes snowfall { to { transform: translate(24px, 105vh); } }
+@media (prefers-reduced-motion: reduce) { #snow { display: none !important; } }
+#app { position: relative; z-index: 1; }
+.xmas-card { display: flex; align-items: center; gap: 12px; background: #FBE3DE; border-color: transparent; margin-bottom: 14px; }
+.xmas-card .st { width: 44px; height: 44px; } .xmas-card .grow { flex: 1; display: flex; flex-direction: column; } .xmas-card small { color: var(--muted); font-weight: 600; }
