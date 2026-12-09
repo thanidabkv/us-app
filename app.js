@@ -1,7 +1,7 @@
 import { store } from './store.js';
 import { eggSVG, monkeySVG, kissSVG, softIcon } from './art.js';
 import { st, STICKER_PICKS } from './stickers.js';
-import { loadMap } from './map.js';
+import { loadMap } from './map.js?v=3';
 
 // ── helpers ─────────────────────────────────────────────────
 const $ = (s, r = document) => r.querySelector(s);
@@ -33,6 +33,17 @@ const costLabel = (c) => (COSTS.find((x) => x[0] === c) || [, ''])[1];
 
 // Pet
 const PET_TARGET = 10;          // warm taps needed from EACH of you to hatch
+// Hatching timeline: what the egg does as the two of you warm it (out of 20 warms in total).
+const HATCH_STEPS = [
+  { at: 0, title: 'A mystery egg', note: 'Just arrived' },
+  { at: 1, title: 'Getting cozy', note: 'It starts to sway' },
+  { at: 5, title: 'It moved!', note: 'A tiny crack' },
+  { at: 10, title: 'Cracking open', note: 'More cracks' },
+  { at: 15, title: 'Someone is peeking', note: 'Little eyes inside' },
+  { at: 20, title: 'Hatch day', note: 'When you both reach 10' },
+];
+// One-time reset: bump this id to turn the live pet back into an egg (unlocked outfits are kept).
+const PET_RESET = 'egg-2026-12-09';
 const PET_DECAY = 4;            // hunger/happiness drop per hour
 const PET_ACTS = {
   feed: { emoji: 'banana', label: 'Feed', verb: 'fed', hunger: 30, happy: 2, xp: 6 },
@@ -629,6 +640,19 @@ function viewDays() {
 }
 
 // Pet — raise a monkey together, starting from an egg
+function hatchTimeline(p, w1, w2) {
+  const t = w1 + w2;
+  // Days until both of you reach 10 if you each warm it once a day (today counts if you haven't yet).
+  const left = (id, w) => Math.max(0, PET_TARGET - w - ((p.lastWarm || {})[id] === dayKey() ? 0 : 1));
+  const d = Math.max(left('p1', w1), left('p2', w2));
+  const when = new Date(today()); when.setDate(when.getDate() + d);
+  const eta = d === 0 ? 'Could hatch today if you both warm it' : `Could hatch ${d === 1 ? 'tomorrow' : `in ${d} days`} · ${fmt(when)}`;
+  return `<p class="hatch-eta">${eta}</p><ol class="hatch-steps">${HATCH_STEPS.map((s_, i) => {
+    const next = HATCH_STEPS[i + 1];
+    const cls = t >= s_.at ? (next && t < next.at ? 'now' : 'done') : '';
+    return `<li class="${cls}"><b>${s_.title}</b><span>${s_.note}</span><small>${s_.at ? `${s_.at} warms` : ''}</small></li>`;
+  }).join('')}</ol>`;
+}
 function viewPet() {
   const p = petNow();
   const fx = ui.fx ? `<span class="fx" data-k="fx-${ui.fx.n}">${softIcon(ui.fx.e) || st(ui.fx.e)}</span>` : '';
@@ -637,15 +661,16 @@ function viewPet() {
     const prog = (w1 + w2) / (PET_TARGET * 2);
     return `
       <section class="pet-stage butter">
-        <button class="pet-art egg ${prog > .6 ? 'shaky' : ''}" data-act="warm-ask" aria-label="Warm the egg">${eggSVG(prog)}</button>${fx}
+        <button class="pet-art egg ${prog === 0 ? 'still' : prog >= .5 ? 'shaky' : ''}" data-act="warm-ask" aria-label="Warm the egg">${eggSVG(prog)}</button>${fx}
       </section>
-      <h2 class="pet-title">A mystery egg</h2>
+      <h2 class="pet-title">${esc(HATCH_STEPS.filter((st_) => w1 + w2 >= st_.at).pop().title)}</h2>
       <p class="muted center">Warm it once a day, after a kiss. It only hatches once <b>both</b> of you have given it love.</p>
       <div class="warm-bars">
         ${['p1', 'p2'].map((id) => { const w = id === 'p1' ? w1 : w2; return `<div class="warm ${id}">
           <span><b>${esc(nameOf(id))}</b><small>${w}/${PET_TARGET}</small></span>
           <div class="bar"><i style="width:${(w / PET_TARGET) * 100}%"></i></div></div>`; }).join('')}
       </div>
+      ${hatchTimeline(p, w1, w2)}
       ${warmedToday(p, ui.me) || (p.warm[ui.me] || 0) >= PET_TARGET
         ? `<button class="btn wide big-btn" disabled>${(p.warm[ui.me] || 0) >= PET_TARGET ? `Waiting for ${esc(nameOf(other(ui.me)))}` : 'Come back tomorrow'}</button>`
         : `<button class="btn wide big-btn" data-act="warm-ask">Warm the egg</button>`}`;
@@ -793,41 +818,80 @@ function viewCoupons() {
 }
 
 // Map — where we've been together
-let mapState = { box: null, kind: null, loading: null, names: { world: [], us: [] } };
+let mapState = { box: null, map: null, vb: null, loading: null, justDragged: false, names: { world: [], us: [] } };
+// Names for the type-ahead: countries plus US states ("Georgia" the state gets a label so it isn't the country).
+function placeOptions() {
+  const w = mapState.names.world, u = mapState.names.us;
+  return [...w.map((name) => ({ kind: 'world', name, label: name })), ...u.map((name) => ({ kind: 'us', name, label: w.includes(name) ? `${name} (US state)` : name }))];
+}
 function viewMap() {
-  const kind = ui.mapKind || 'world';
-  const list = visited(kind);
-  const names = mapState.names[kind];
+  const chips = [...visited('world').map((n) => ['world', n]), ...visited('us').map((n) => ['us', n])];
   return `
-    <div class="seg"><button class="${kind === 'world' ? 'on' : ''}" data-act="map-kind" data-v="world">${st('globe')} World</button><button class="${kind === 'us' ? 'on' : ''}" data-act="map-kind" data-v="us">${st('pin')} US states</button></div>
     <div class="map-stats">
       <div>${blob('blue', `<b>${visited('world').length}</b><small>countries</small>`)}</div>
       <div>${blob('butter', `<b>${visited('us').length}</b><small>states</small>`)}</div>
-      <p class="muted small">Tap a ${kind === 'world' ? 'country' : 'state'} on the map to mark it as somewhere you've been together</p>
+      <p class="muted small">Tap a country, or zoom into the US and tap a state, to mark somewhere you've been together</p>
     </div>
-    <div class="map-box" id="mapbox" data-k="map-${kind}" data-static="1"><p class="empty">Loading map…</p></div>
-    <form class="add-row" data-form="place" data-kind="${kind}">
-      <input name="t" list="place-names-${kind}" data-k="place-${kind}" placeholder="${kind === 'world' ? 'Type a country…' : 'Type a state…'}" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button>
+    <div class="map-wrap">
+      <div class="map-box" id="mapbox" data-k="map-combined" data-static="1"><p class="empty">Loading map…</p></div>
+      <div class="map-zoom"><button data-act="map-zoom" data-v="in" aria-label="Zoom in">+</button><button data-act="map-zoom" data-v="out" aria-label="Zoom out">−</button><button data-act="map-zoom" data-v="us" aria-label="Zoom to the US">USA</button><button data-act="map-zoom" data-v="world" aria-label="Whole world">${st('globe')}</button></div>
+    </div>
+    <form class="add-row" data-form="place">
+      <input name="t" list="place-names" data-k="place-combined" placeholder="Type a country or US state…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button>
     </form>
-    <datalist id="place-names-${kind}">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
-    <div class="chips place-chips">${list.map((n) => `<span class="chip ${kind === 'world' ? 'blue' : ''}">${esc(n)}<button data-act="place-del" data-kind="${kind}" data-v="${esc(n)}" aria-label="Remove">✕</button></span>`).join('') || '<span class="muted small">No places yet — where was your first trip?</span>'}</div>`;
+    <datalist id="place-names">${placeOptions().map((o) => `<option value="${esc(o.label)}">`).join('')}</datalist>
+    <div class="chips place-chips">${chips.map(([k, n]) => `<span class="chip ${k === 'world' ? 'blue' : ''}">${esc(n)}<button data-act="place-del" data-kind="${k}" data-v="${esc(n)}" aria-label="Remove">✕</button></span>`).join('') || '<span class="muted small">No places yet — where was your first trip?</span>'}</div>`;
+}
+
+// Zoom and drag the map by changing the SVG viewBox.
+function setViewBox(vb) {
+  const m = mapState.map; if (!m) return;
+  let [x, y, w, h] = vb;
+  w = Math.min(m.w, Math.max(m.w / 14, w)); h = w * (m.h / m.w);
+  x = Math.min(m.w - w, Math.max(0, x)); y = Math.min(m.h - h, Math.max(0, y));
+  mapState.vb = [x, y, w, h];
+  mapState.box?.querySelector('svg')?.setAttribute('viewBox', mapState.vb.join(' '));
+}
+function zoomMap(how) {
+  const m = mapState.map; if (!m) return;
+  const [x, y, w, h] = mapState.vb || [0, 0, m.w, m.h];
+  if (how === 'world') return setViewBox([0, 0, m.w, m.h]);
+  if (how === 'us') { const [ux, uy, uw, uh] = m.usBox, W = Math.max(uw, uh * (m.w / m.h)) * 1.25; return setViewBox([ux + uw / 2 - W / 2, uy + uh / 2 - W * (m.h / m.w) / 2, W, 0]); }
+  const k = how === 'in' ? 0.6 : 1 / 0.6;
+  setViewBox([x + w / 2 - (w * k) / 2, y + h / 2 - (h * k) / 2, w * k, 0]);
+}
+function wireMapDrag(box) {
+  let drag = null;
+  box.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, vb: [...(mapState.vb || [0, 0, mapState.map.w, mapState.map.h])], moved: false }; });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true;
+    const svg = box.querySelector('svg'), s = drag.vb[2] / svg.getBoundingClientRect().width;
+    setViewBox([drag.vb[0] - dx * s, drag.vb[1] - dy * s, drag.vb[2], 0]);
+  });
+  const end = () => { if (drag?.moved) { mapState.justDragged = true; setTimeout(() => { mapState.justDragged = false; }, 50); } drag = null; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end); box.addEventListener('pointerleave', end);
 }
 
 async function paintMap() {
   if (ui.tab !== 'map') return;
   const box = $('#mapbox');
   if (!box) return;
-  const kind = ui.mapKind || 'world';
-  if (mapState.box !== box || mapState.kind !== kind) {
+  if (mapState.box !== box) {
     if (mapState.loading === box) return;
     mapState.loading = box;
     try {
-      const m = await loadMap(kind);
+      const m = await loadMap('combined');
       if (!box.isConnected) return;
-      box.innerHTML = `<svg viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="Map">${m.shapes.map((s) =>
-        `<path d="${s.d}" data-act="place" data-kind="${kind}" data-v="${esc(s.name)}"><title>${esc(s.name)}</title></path>`).join('')}</svg>`;
-      mapState.box = box; mapState.kind = kind;
-      mapState.names[kind] = m.shapes.map((s) => s.name);
+      const vb = mapState.vb || [0, 0, m.w, m.h];
+      box.innerHTML = `<svg viewBox="${vb.join(' ')}" role="img" aria-label="Map">${m.shapes.map((s) =>
+        `<path class="${s.kind}" d="${s.d}" data-act="place" data-kind="${s.kind}" data-v="${esc(s.name)}"><title>${esc(s.name)}</title></path>`).join('')}</svg>`;
+      mapState.box = box; mapState.map = m; mapState.vb = vb;
+      mapState.names.world = m.shapes.filter((s) => s.kind === 'world').map((s) => s.name).sort();
+      mapState.names.us = m.shapes.filter((s) => s.kind === 'us').map((s) => s.name).sort();
+      wireMapDrag(box);
       render(); // fills the type-ahead list
     } catch {
       box.innerHTML = '<p class="empty">The map needs internet to load</p>';
@@ -835,8 +899,8 @@ async function paintMap() {
       mapState.loading = null;
     }
   }
-  const on = new Set(visited(kind));
-  box.querySelectorAll('path').forEach((p) => p.classList.toggle('on', on.has(p.dataset.v)));
+  const on = { world: new Set(visited('world')), us: new Set(visited('us')) };
+  box.querySelectorAll('path').forEach((p) => p.classList.toggle('on', on[p.dataset.kind].has(p.dataset.v)));
 }
 
 function togglePlace(kind, name, force) {
@@ -1263,8 +1327,8 @@ document.addEventListener('click', (e) => {
     case 'feed-food': setUI({ sheet: null }); careFor('feed', v); break;
     case 'pet-rename': setUI({ sheet: { type: 'petName' } }); break;
 
-    case 'map-kind': setUI({ mapKind: v }); break;
-    case 'place': togglePlace(t.dataset.kind, v); break;
+    case 'map-zoom': zoomMap(v); break;
+    case 'place': if (!mapState.justDragged) togglePlace(t.dataset.kind, v); break;
     case 'place-del': togglePlace(t.dataset.kind, v, false); break;
 
     case 'reset-local':
@@ -1484,11 +1548,12 @@ document.addEventListener('submit', async (e) => {
   }
   if (kind === 'place') {
     const raw = f.elements.t.value.trim();
-    const k = f.dataset.kind;
-    const names = mapState.names[k];
-    const match = names.find((n) => n.toLowerCase() === raw.toLowerCase()) || (names.length ? null : raw);
+    const opts = placeOptions();
+    const low = raw.toLowerCase();
+    const match = opts.find((o) => o.label.toLowerCase() === low) || opts.find((o) => o.name.toLowerCase() === low);
+    if (raw && !opts.length) { toast('The map is still loading'); return; }
     if (raw && !match) { toast(`Couldn't find "${raw}" on the map. Pick one from the list`); return; }
-    if (raw) { togglePlace(k, match, true); f.elements.t.value = ''; }
+    if (raw) { togglePlace(match.kind, match.name, true); f.elements.t.value = ''; }
     return;
   }
   if (kind === 'coupon') {
@@ -1549,6 +1614,12 @@ function notices() {
   if (!seenC || fresh.length) localStorage.setItem('us:seenCoupons', JSON.stringify(used.map((c) => c.id)));
   if (fresh.length) toast(`${nameOf(them)} used your coupon: ${fresh[0].title}`);
 }
+function resetPetOnce() {
+  const p = D().meta.pet;
+  if (!p || p.reset === PET_RESET) return;
+  store.set('meta', 'pet', { reset: PET_RESET, stage: 'egg', warm: { p1: 0, p2: 0 }, lastWarm: {}, name: '', hatchedAt: null,
+    xp: 0, hunger: 70, happy: 85, log: [], outfit: '', reqDone: null, updatedAt: Date.now() });
+}
 function unlockOutfits() {
   const pet = D().meta.pet;
   if (!pet) return;
@@ -1560,7 +1631,7 @@ function unlockOutfits() {
 }
 store.on(() => {
   if (store.ready && !store.error && !seeded && !D().meta.app) { seeded = true; seed(); }
-  if (store.ready && !store.error) { unlockOutfits(); notices(); }
+  if (store.ready && !store.error) { resetPetOnce(); unlockOutfits(); notices(); }
   render();
 });
 render();

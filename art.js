@@ -3,9 +3,11 @@ const FUR = '#8B5E45', FUR_DARK = '#5E3B2C', FACE = '#F6DFC6', BLUSH = '#F2A69C'
 const BUTTER = '#FFF1B5', BUTTER_2 = '#F4DD7E', BLUE = '#C1DBE8';
 
 // progress: 0..1 (how close to hatching)
+// The egg changes as you warm it: cracks at 25% and 50%, and from 75% Mochi peeks out through a hole.
 export function eggSVG(progress = 0) {
-  const crack1 = progress >= 0.35 ? 1 : 0;
-  const crack2 = progress >= 0.7 ? 1 : 0;
+  const crack1 = progress >= 0.25 ? 1 : 0;
+  const crack2 = progress >= 0.5 ? 1 : 0;
+  const peek = progress >= 0.75;
   return `<svg class="egg-svg" viewBox="0 0 200 230" aria-label="Egg">
     <ellipse cx="100" cy="214" rx="62" ry="10" fill="rgba(67,48,46,.12)"/>
     <path d="M100 18 C152 18 178 112 178 148 C178 194 142 212 100 212 C58 212 22 194 22 148 C22 112 48 18 100 18Z" fill="#FFF8E0" stroke="${BUTTER_2}" stroke-width="5"/>
@@ -13,10 +15,12 @@ export function eggSVG(progress = 0) {
     <circle cx="132" cy="64" r="9" fill="${BLUE}"/>
     <circle cx="138" cy="150" r="16" fill="${BLUE}"/>
     <circle cx="58" cy="160" r="9" fill="${BLUE}"/>
-    <circle cx="100" cy="118" r="7" fill="${BUTTER_2}"/>
     <path d="M118 30 Q136 34 146 52" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".8"/>
-    <path d="M52 124 L68 112 L80 126 L96 108 L110 124 L126 110 L140 124" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${crack1}"/>
-    <path d="M84 60 L94 72 L88 82 L100 92" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${crack2}"/>
+    ${peek ? `<path d="M62 104 L74 92 L84 104 L96 88 L108 102 L120 90 L132 104 L140 98 C140 122 124 132 100 132 C76 132 62 122 62 104Z" fill="#C98E5E" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M70 106 C82 98 118 98 132 106 C132 122 118 128 100 128 C82 128 70 122 70 106Z" fill="#F4D9B4"/>
+      <circle cx="86" cy="112" r="4.5" fill="${INK}"/><circle cx="114" cy="112" r="4.5" fill="${INK}"/>` : ''}
+    <path d="M52 140 L68 128 L80 142 L96 124 L110 140 L126 126 L140 140" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${crack1}"/>
+    <path d="M${peek ? '140 96 L150 84 L146 74' : '84 60 L94 72 L88 82 L100 92'}" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${crack2}"/>
   </svg>`;
 }
 
