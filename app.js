@@ -2,6 +2,7 @@ import { store } from './store.js';
 import { eggSVG, monkeySVG, kissSVG, softIcon } from './art.js';
 import { st, STICKER_PICKS } from './stickers.js';
 import { loadMap } from './map.js?v=3';
+import { CITIES, AREAS, areaOf, travel, FAR, pickIdea, mapsLink, weather } from './gacha.js';
 
 // ── helpers ─────────────────────────────────────────────────
 const $ = (s, r = document) => r.querySelector(s);
@@ -110,6 +111,10 @@ const petMood = (p) => { const m = (p.hunger + p.happy) / 2; return m >= 65 ? 'h
 const isBirthday = () => outfitInSeason({ days: () => [D().events.bday_p1?.date, D().events.bday_p2?.date], span: 0 });
 const idleProp = (p, mood) => (isBirthday() || isChristmas() ? 'gift' : !p.outfit && mood === 'happy' ? 'bananahat' : '');
 const faceFor = (p, mood) => (mood === 'sad' && p.happy < 20 ? 'cry' : p.hunger < 35 ? 'drool' : mood);
+const GACHA_LAUNCH = '2027-01-01';
+const gachaOn = () => dayKey() >= GACHA_LAUNCH || !!localStorage.getItem('us:gacha-preview');
+const gPrefs = () => JSON.parse(localStorage.getItem('us:gacha') || '{}');
+const gSave = (p) => localStorage.setItem('us:gacha', JSON.stringify({ ...gPrefs(), ...p }));
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const warmedToday = (p, id) => (p.lastWarm || {})[id] === dayKey();
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
@@ -351,7 +356,7 @@ function viewHome() {
     </section>
 
     <div class="chip-row">
-      ${D().lists.dates ? `<button class="pill dark" data-act="pick" data-list="dates">${st('dice')} Roll a date</button>` : ''}
+      ${D().lists.dates ? (gachaOn() ? `<button class="pill dark" data-act="gacha">${st('ball')} Date gacha</button>` : `<button class="pill dark" data-act="pick" data-list="dates">${st('dice')} Roll a date</button>`) : ''}
       <button class="pill" data-act="tab" data-v="tot">${st('sparkle')} This or that${totPending() ? '<i class="dot"></i>' : ''}</button>
       <button class="pill" data-act="tab" data-v="firsts">${st('star')} Our firsts</button>
       <button class="pill" data-act="tab" data-v="map">${st('map')} Our map</button>
@@ -924,6 +929,66 @@ function togglePlace(kind, name, force) {
 }
 
 const REEL_ROW = 62, REEL_COPIES = 8;
+// ── date gacha ──────────────────────────────────────────────
+const G_CAPS = [[78, 128, '#F4DD7E'], [104, 142, '#C1DBE8'], [134, 138, '#F2A69C'], [160, 124, '#B5CFA8'], [90, 104, '#CDEFEB'],
+  [120, 114, '#E8C9A8'], [150, 98, '#F4DD7E'], [64, 102, '#F2A69C'], [176, 100, '#C1DBE8'], [108, 84, '#B5CFA8'], [138, 74, '#F2A69C'],
+  [82, 76, '#C1DBE8'], [162, 72, '#E8C9A8'], [120, 56, '#F4DD7E']];
+const gCap = (x, y, c, r = 15) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff"/><path d="M${-r} 0A${r} ${r} 0 0 1 ${r} 0Z" fill="${c}"/><circle r="${r}" fill="none" stroke="#43302E" stroke-opacity=".25" stroke-width="1.5"/><path d="M${-r * .55} ${-r * .45}a${r * .7} ${r * .7} 0 0 1 ${r * .5} ${-r * .35}" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".8"/></g>`;
+const gachaSVG = (phase, color) => `<svg class="g-machine ${phase}" viewBox="0 0 240 310" aria-hidden="true">
+  <defs><clipPath id="g-glass"><circle cx="120" cy="100" r="84"/></clipPath>
+    <radialGradient id="g-dial" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#C9CED3"/></radialGradient></defs>
+  <ellipse cx="120" cy="296" rx="92" ry="9" fill="#43302E" opacity=".08"/>
+  <g class="g-body">
+    <circle cx="120" cy="100" r="86" fill="#fff" fill-opacity=".55" stroke="var(--line)" stroke-width="3"/>
+    <g clip-path="url(#g-glass)"><g class="g-caps">${G_CAPS.map(([x, y, c]) => gCap(x, y + 30, c)).join('')}</g></g>
+    <path d="M62 52a70 70 0 0 1 40-26" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".9"/>
+    <rect x="78" y="180" width="84" height="16" rx="6" fill="var(--latte-2, #E8C9A8)"/>
+    <rect x="40" y="192" width="160" height="96" rx="28" fill="#FFF6E2" stroke="var(--line)" stroke-width="3"/>
+    <path d="M100 288v-20a20 20 0 0 1 40 0v20Z" fill="#F1E4CB" stroke="var(--line)" stroke-width="3"/>
+    <circle class="g-ring" cx="120" cy="232" r="27" fill="none" stroke="var(--solid)" stroke-width="3"/>
+    <g class="g-dial"><circle cx="120" cy="232" r="22" fill="url(#g-dial)" stroke="#9AA3AB" stroke-width="2"/><rect x="104" y="228" width="32" height="8" rx="4" fill="#fff" stroke="#9AA3AB" stroke-width="2"/></g>
+  </g>
+  <g class="g-drop">${gCap(120, 276, color, 13)}</g>
+</svg>`;
+
+function gachaHTML(s, top) {
+  const q = s.q, steps = ['city', 'area', 'vibe', 'cost', 'far', 'machine'];
+  const key = steps[s.step];
+  const row = (k, v, label, sub = '') => `<button class="g-row ${String(q[k]) === String(v) ? 'on' : ''}" data-act="g-set" data-g="${k}" data-v="${v}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const head = (t) => top(t) + `<div class="g-head">${s.step ? `<button class="icon-btn" data-act="g-step" data-v="${s.step - 1}" aria-label="Back">←</button>` : '<span></span>'}<div class="g-prog"><i style="width:${(s.step / 5) * 100}%"></i></div></div>`;
+  const vibeName = q.vibe === 'any' ? 'Anything' : (TYPES.find((x) => x[0] === q.vibe) || [, 'Anything'])[1];
+  const farName = (FAR[q.car ? 'car' : 'foot'].find((x) => x[0] === q.far) || [, ''])[1];
+  if (key === 'city') return head('Which <em>city?</em>') + `<div class="g-rows">${Object.entries(CITIES).map(([c, cc]) => row('city', c, cc.name)).join('')}<button class="g-row" data-act="g-near"><b>Near me</b><small>Use this phone’s location</small></button></div>`;
+  if (key === 'area') return head('Where <em>are we?</em>') + `<div class="g-rows">${AREAS.filter((x) => x.city === q.city).map((x) => row('area', x.name, x.name)).join('')}</div>`;
+  if (key === 'vibe') return head('Feeling <em>like?</em>') + `<div class="g-rows">${TYPES.map(([v, l, ic]) => row('vibe', v, `${st(ic)} ${l}`)).join('')}${row('vibe', 'any', 'Anything')}</div>`;
+  if (key === 'cost') return head('Spend <em>how much?</em>') + `<div class="g-rows">${COSTS.map(([v, l]) => row('cost', v, l, { free: 'Nothing at all', $: 'Under about $30', $$: 'About $30–100', $$$: 'Treat ourselves' }[v])).join('')}${row('cost', 'any', 'Any amount', 'Mostly cheap, now and then fancy')}</div>`;
+  if (key === 'far') return head('How <em>far?</em>') + `<div class="seg g-seg"><button class="${q.car ? 'on' : ''}" data-act="g-set" data-g="car" data-v="1">We have the car</button><button class="${q.car ? '' : 'on'}" data-act="g-set" data-g="car" data-v="0">No car</button></div>
+    <div class="g-rows">${FAR[q.car ? 'car' : 'foot'].map(([v, l]) => row('far', v, l)).join('')}</div>`;
+  // the machine
+  const it = s.pickId && D().items[s.pickId];
+  const color = G_CAPS[(it?.text?.length || 0) % G_CAPS.length][2];
+  const from = areaOf(q.area), to = it && areaOf(it.area), tr = travel(from, to, q.car, !q.car && q.far === '20');
+  const open = s.phase === 'open' && it;
+  return top('Date <em>gacha</em>') + `
+    <button class="g-sum" data-act="g-step" data-v="0">${esc(q.area)} · ${vibeName} · ${q.cost === 'any' ? 'Any $' : costLabel(q.cost)} · ${farName}${s.wx ? ` · ${s.wx.temp}°` : ''}</button>
+    <div class="g-stage ${s.phase}">
+      ${gachaSVG(s.phase, color)}
+      <button class="g-dial-hit" data-act="g-pull" aria-label="Turn the dial" ${s.phase === 'turning' ? 'disabled' : ''}></button>
+      ${open ? `<div class="g-dim" data-act="g-away"></div>
+      <div class="g-note" data-k="g-note-${s.pickId}-${s.token}">
+        <small class="kicker">${esc((TYPES.find((x) => x[0] === it.type) || [, 'Date'])[1])}${it.area ? ` · ${esc(it.area)}` : ''}</small>
+        <h3><em>${esc(it.text)}</em></h3>
+        ${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}
+        <p class="g-facts">${it.cost ? `<span>${costLabel(it.cost)}</span>` : ''}${to && from ? `<span>${tr.min} min ${tr.mode === 'car' ? 'drive' : tr.mode === 'walk' ? 'walk' : 'by ' + tr.mode}</span>` : ''}${s.wx ? `<span>${s.wx.temp}°F${s.wx.rainy && it.type === 'outdoor' ? ', might rain' : ''}</span>` : ''}</p>
+        ${s.loosened ? `<p class="muted small">${esc(s.loosened)}</p>` : ''}
+        <div class="btn-row">${it.area ? `<a class="btn soft" href="${mapsLink(it)}" target="_blank" rel="noopener">${st('pin')} Map</a>` : ''}<button class="btn" data-act="g-went">We went ✓</button></div>
+        <div class="g-small"><button data-act="g-pull">Another</button><button data-act="g-hide">Hide 3 weeks</button></div>
+      </div>` : ''}
+    </div>
+    <p class="muted small center">${s.phase === 'idle' ? 'Tap the dial' : s.phase === 'turning' ? '&nbsp;' : 'Tap outside the note to put it away'}</p>
+    <p class="muted tiny center">Date Gacha idea from <a href="https://playwithvivian.com" target="_blank" rel="noopener">playwithvivian.com</a></p>`;
+}
+
 function reelHTML(cands, pos, anim) {
   const n = cands.length, rows = [];
   for (let c = 0; c < REEL_COPIES; c++) cands.forEach((id, i) => rows.push(`<div class="reel-row${!anim && c * n + i === pos ? ' hit' : ''}">${esc(D().items[id].text)}</div>`));
@@ -984,6 +1049,8 @@ function sheetHTML() {
         <div class="chip-row in-sheet">${COSTS.map(([v, l]) => `<button class="pill ${it.cost === v ? 'dark' : ''}" data-act="set-cost" data-id="${s.id}" data-v="${v}">${l}</button>`).join('')}</div>
         <label class="lbl">Vibe</label>
         <div class="chip-row in-sheet">${TYPES.map(([v, l, ic]) => `<button class="pill ${it.type === v ? 'dark' : ''}" data-act="set-type" data-id="${s.id}" data-v="${v}">${st(ic)} ${l}</button>`).join('')}</div>
+        <label class="lbl">Where</label>
+        <select class="field" ${a} data-field="area" data-k="it-area-${s.id}"><option value="">Anywhere / at home</option>${Object.entries(CITIES).map(([c, cc]) => `<optgroup label="${cc.name}">${AREAS.filter((x) => x.city === c).map((x) => `<option ${it.area === x.name ? 'selected' : ''}>${x.name}</option>`).join('')}</optgroup>`).join('')}</select>
         <label class="lbl">How much did it cost? (counts toward this month's budget)</label>
         <input class="field" ${a} data-field="spent" data-k="it-spent-${s.id}" inputmode="decimal" value="${esc(it.spent)}" placeholder="$ 0">` : ''}
         <label class="lbl">In list</label><select class="field" ${a} data-field="list" data-k="it-list-${s.id}">${lists().map((l) => `<option value="${l.id}" ${l.id === it.list ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
@@ -1002,6 +1069,8 @@ function sheetHTML() {
           <div class="btn-row"><button class="btn soft" data-act="spin">${st('dice')} Roll again</button><button class="btn" data-act="pick-done">We did it ✓</button></div>`
           : `<button class="btn wide big-btn" data-act="spin" ${s.spinning ? 'disabled' : ''}>${s.spinning ? 'Rolling…' : 'Roll!'}</button>`}`;
     }
+
+    case 'gacha': return gachaHTML(s, top);
 
     case 'visit': {
       const v = D().meta.visit || {};
@@ -1250,6 +1319,63 @@ document.addEventListener('click', (e) => {
         setUI({ sheet: { ...ui.sheet, pos: w + n, spinning: true } });
         setTimeout(() => { if (ui.sheet?.token === token) setUI({ sheet: { ...ui.sheet, spinning: false, id: s.cands[w] } }); }, 3300);
       }));
+      break;
+    }
+    case 'gacha': {
+      if (!itemsOf('dates').some((x) => !x.done)) { toast('Add some date ideas first'); break; }
+      const g = gPrefs();
+      setUI({ sheet: { type: 'gacha', step: 0, q: { city: g.city || 'syr', area: g.area || '', vibe: g.vibe || 'any', cost: g.cost || 'any', far: g.far || '30', car: g.car ?? true }, phase: 'idle' } });
+      if (g.city) weather(g.city).then((w) => { if (ui.sheet?.type === 'gacha') setUI({ sheet: { ...ui.sheet, wx: w } }); });
+      break;
+    }
+    case 'g-set': {
+      const s = ui.sheet, k = t.dataset.g;
+      let val = v;
+      if (k === 'car') val = v === '1';
+      const q = { ...s.q, [k]: val };
+      if (k === 'city' && val !== s.q.city) q.area = AREAS.find((x) => x.city === val)?.name;
+      if (k === 'car') q.far = val ? '30' : '25';
+      gSave({ [k]: val, ...(k === 'city' ? { area: q.area } : {}), ...(k === 'car' ? { far: q.far } : {}) });
+      const next = k === 'car' ? s.step : s.step + 1;
+      setUI({ sheet: { ...s, q, step: next, phase: 'idle' } });
+      if (k === 'city') weather(val).then((w) => { if (ui.sheet?.type === 'gacha') setUI({ sheet: { ...ui.sheet, wx: w } }); });
+      break;
+    }
+    case 'g-near': {
+      if (!navigator.geolocation) { toast('Location isn’t available here, pick an area'); break; }
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const near = AREAS.map((x) => ({ x, d: (x.lat - me.lat) ** 2 + (x.lng - me.lng) ** 2 })).sort((a, b) => a.d - b.d)[0].x;
+        gSave({ city: near.city, area: near.name });
+        setUI({ sheet: { ...ui.sheet, q: { ...ui.sheet.q, city: near.city, area: near.name }, step: 2 } });
+      }, () => toast('Couldn’t get your location, pick an area'), { timeout: 8000 });
+      break;
+    }
+    case 'g-step': setUI({ sheet: { ...ui.sheet, step: +v, phase: 'idle' } }); break;
+    case 'g-pull': {
+      const s = ui.sheet;
+      if (s.phase === 'turning') break;
+      const recent = JSON.parse(localStorage.getItem('us:gacha-recent') || '[]');
+      const { item, loosened } = pickIdea(itemsOf('dates'), { ...s.q, recent, rainy: s.wx?.rainy });
+      if (!item) { toast('Add some date ideas first'); break; }
+      localStorage.setItem('us:gacha-recent', JSON.stringify([item.id, ...recent].slice(0, 5)));
+      const token = Date.now(), slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setUI({ sheet: { ...s, phase: 'turning', pickId: item.id, loosened, token } });
+      setTimeout(() => { if (ui.sheet?.token === token) setUI({ sheet: { ...ui.sheet, phase: 'open' } }); }, slow ? 2100 : 300);
+      break;
+    }
+    case 'g-away': setUI({ sheet: { ...ui.sheet, phase: 'idle' } }); break;
+    case 'g-hide': {
+      store.set('items', ui.sheet.pickId, { hiddenUntil: Date.now() + 21 * 864e5 });
+      toast('Hidden for 3 weeks');
+      setUI({ sheet: { ...ui.sheet, phase: 'idle' } });
+      break;
+    }
+    case 'g-went': {
+      const gid = ui.sheet.pickId;
+      store.set('items', gid, { done: true, doneAt: Date.now() });
+      toast('Yay! How much did it cost?');
+      setUI({ sheet: { type: 'item', id: gid } });
       break;
     }
     case 'pick-done': {
