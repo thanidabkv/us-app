@@ -23,15 +23,8 @@
   --on-solid-dim: rgba(255, 241, 181, .5);
   --fab: var(--butter);
 }
-/* Lumi's phone: yellow fills with brown text */
-[data-theme="p1"] {
-  --solid: #F9DA66;
-  --on-solid: var(--burg);
-  --on-solid-dim: rgba(67, 48, 46, .45);
-  --fab: var(--paper);
-}
-/* LuLu's phone: robin's-egg blue fills, white accents, deep teal ink */
-[data-theme="p2"] {
+/* Both phones: robin's-egg blue fills, white accents, deep teal ink */
+[data-theme="p1"], [data-theme="p2"] {
   --burg: #173F3D;
   --burg-2: #0E2B29;
   --bg: #F1FAF9;
@@ -595,15 +588,11 @@ dialog#sheet::backdrop { background: rgba(67, 48, 46, .4); }
 .outfit.locked { opacity: .55; } .outfit.locked .st { width: 30px; height: 30px; }
 .pet-art.monkey { touch-action: none; -webkit-user-select: none; user-select: none; }
 
-[data-theme="p1"] .budget .bar { background: rgba(67, 48, 46, .14); }
-[data-theme="p1"] .money input { background: rgba(67, 48, 46, .08); border-bottom-color: rgba(67, 48, 46, .4); }
-[data-theme="p1"] .budget .kicker, [data-theme="p1"] .teaser .kicker { color: var(--muted); }
-[data-theme="p1"] .hero-blob, [data-theme="p1"] .hero::before { opacity: .6; }
-[data-theme="p2"] .budget .bar { background: rgba(15, 63, 60, .14); }
-[data-theme="p2"] .money input { background: rgba(255, 255, 255, .45); border-bottom-color: rgba(15, 63, 60, .4); }
-[data-theme="p2"] .budget .kicker, [data-theme="p2"] .teaser .kicker { color: var(--muted); }
-[data-theme="p2"] .hero-blob, [data-theme="p2"] .hero::before { opacity: .6; }
-[data-theme="p2"] .hero { background: #CDEFEB; }
+[data-theme="p1"] .budget .bar, [data-theme="p2"] .budget .bar { background: rgba(15, 63, 60, .14); }
+[data-theme="p1"] .money input, [data-theme="p2"] .money input { background: rgba(255, 255, 255, .45); border-bottom-color: rgba(15, 63, 60, .4); }
+[data-theme="p1"] .budget .kicker, [data-theme="p2"] .budget .kicker, [data-theme="p1"] .teaser .kicker, [data-theme="p2"] .teaser .kicker { color: var(--muted); }
+[data-theme="p1"] .hero-blob, [data-theme="p2"] .hero-blob, [data-theme="p1"] .hero::before, [data-theme="p2"] .hero::before { opacity: .6; }
+[data-theme="p1"] .hero, [data-theme="p2"] .hero { background: #CDEFEB; }
 
 /* feed menu */
 .food-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 8px; }
