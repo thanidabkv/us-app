@@ -770,7 +770,7 @@ function viewTot() {
   const both = days.filter((d) => totAns(d, me) != null && totAns(d, them) != null);
   const matches = both.filter((d) => totAns(d, me) === totAns(d, them)).length;
   const day = totDay(), q = totQ(day), mine = totAns(day, me), theirs = totAns(day, them);
-  const pick = (d, who) => TOT[totQ(d)][totAns(d, who)];
+  const pick = (d, who) => (totAns(d, who) === 2 ? 'Neither' : TOT[totQ(d)][totAns(d, who)]);
   const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const card = mine == null
     ? `<section class="tot" data-k="tot-${day}">
@@ -780,6 +780,7 @@ function viewTot() {
           <span class="tot-or">or</span>
           <button class="tot-opt b" data-act="tot" data-i="${day}" data-v="1">${esc(TOT[q][1])}</button>
         </div>
+        <button class="tot-neither" data-act="tot" data-i="${day}" data-v="2">Neither</button>
         ${theirs != null ? `<p class="muted small tot-hint">${esc(nameOf(them))} already answered. Pick to see!</p>` : ''}</section>`
     : `<section class="tot done" data-k="tot-done-${day}">
         <small class="kicker">Today's question · ${today}</small>
@@ -789,7 +790,7 @@ function viewTot() {
           : mine === theirs
             ? `<div class="tot-reveal match">${st('hearts')} You both picked <b>${esc(pick(day, me))}</b>!</div>`
             : `<div class="tot-reveal">You: <b>${esc(pick(day, me))}</b> · ${esc(nameOf(them))}: <b>${esc(pick(day, them))}</b></div>`}
-        <p class="muted small">New question tomorrow</p></section>`;
+        <p class="muted small">New question tomorrow · <button class="link-btn" data-act="tot-fix" data-i="${day}">Change my answer</button></p></section>`;
   return `
     <div class="map-stats">
       <div>${blob('blue', `<b>${both.length ? Math.round((matches / both.length) * 100) : 0}%</b><small>match</small>`)}</div>
@@ -797,7 +798,7 @@ function viewTot() {
       <p class="muted small">One question a day. Once you've both answered, you'll see if you match.</p>
     </div>
     ${card}
-    ${both.length ? `<h3 class="sec">Your <em>answers</em></h3><ul class="items tot-list">${both.slice().reverse().map((d) => `<li class="item ${totAns(d, me) === totAns(d, them) ? 'same' : ''}">
+    ${both.length ? `<h3 class="sec">Your <em>answers</em></h3><p class="muted small">Tap one to change your answer.</p><ul class="items tot-list">${both.slice().reverse().map((d) => `<li class="item ${totAns(d, me) === totAns(d, them) ? 'same' : ''}" data-act="tot-fix" data-i="${d}" role="button">
       <span class="item-body"><span>${esc(TOT[totQ(d)][0])} or ${esc(TOT[totQ(d)][1])}</span><small>${esc(nameOf('p1'))}: ${esc(pick(d, 'p1'))} · ${esc(nameOf('p2'))}: ${esc(pick(d, 'p2'))}</small></span>
       ${totAns(d, me) === totAns(d, them) ? `<span class="tot-heart">${st('heart')}</span>` : ''}</li>`).join('')}</ul>` : ''}`;
 }
@@ -1433,6 +1434,13 @@ document.addEventListener('click', (e) => {
     case 'first-del': if (confirm('Delete this first?')) { store.remove('firsts', id); setUI({ sheet: null }); } break;
 
     case 'tot': if (i !== totDay() || totAns(i, ui.me) != null) break; store.set('meta', 'tot', { [totKey(i, ui.me)]: +v }); render(); break;
+    case 'tot-fix': { // cycle your own answer: first → second → neither
+      if (!ui.me || totAns(i, ui.me) == null) break;
+      const nxt = (totAns(i, ui.me) + 1) % 3;
+      store.set('meta', 'tot', { [totKey(i, ui.me)]: nxt });
+      toast(`Changed to ${nxt === 2 ? 'Neither' : TOT[totQ(i)][nxt]}`);
+      break;
+    }
 
     case 'coupon-idea': { const f = $('[data-k="cp-title"]'); if (f) { f.value = v; f.focus(); } break; }
     case 'coupon-use': {
