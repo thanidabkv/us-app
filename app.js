@@ -7,9 +7,10 @@ import * as P27 from './planner/plan27.js';
 import * as SKL from './planner/skills.js';
 import * as HUS from './planner/hustle.js';
 import * as LNG from './planner/lang.js';
+import * as WO from './planner/workout.js';
 import { parseICS, occurrences, onDate } from './calendar.js';
 // Pages moved from the 2027 planner hub. Each module: page, view(ctx), act(name, el, ctx), optional sheet(s, ctx, top), mount(ctx).
-const HUB = [P27, SKL, HUS, LNG];
+const HUB = [P27, SKL, HUS, LNG, WO];
 const HUB_IDS = HUB.map((m) => m.page.id);
 
 // ── helpers ─────────────────────────────────────────────────

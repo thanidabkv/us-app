@@ -1,0 +1,61 @@
+/* workout page */
+.wo { --ok: #2F7D6B; --low: #E2B23A; --high: #B4553F; }
+.wo .wo-intro { margin: 4px 4px 12px; }
+.wo .wo-eq { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; margin-bottom: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; }
+.wo .wo-eq button { padding: 10px 4px; font-size: 14px; font-weight: 800; text-align: center; white-space: nowrap; border-radius: 999px; }
+.wo .wo-eq button.on { background: var(--solid); color: var(--on-solid); }
+.wo .wo-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -4px 4px 14px; }
+.wo .wo-filter .btn { padding: 7px 14px; font-size: 13px; }
+
+.wo .wo-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.wo .wo-day-head h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.wo .wo-day-head h3 small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.wo .wo-meta { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.wo .wo-focus { margin: 2px 0 10px; }
+.wo .wo-list { margin: 0; padding: 0; list-style: none; }
+.wo .wo-ex { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); transition: opacity .2s; }
+.wo .wo-ex.dim { opacity: .35; }
+.wo .wo-ex.hit .wo-n { background: var(--solid); color: var(--on-solid); }
+.wo .wo-n { flex: 0 0 26px; height: 26px; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--bg); border-radius: 50%; }
+.wo .wo-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.wo .wo-body b { font-weight: 700; line-height: 1.3; }
+.wo .wo-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.wo .wo-tag { padding: 3px 9px; font-size: 12px; font-style: normal; font-weight: 800; border-radius: 999px; }
+.wo .wo-tag.main { background: var(--blue); color: var(--burg); }
+.wo .wo-tag.help { border: 1px solid var(--line); color: var(--muted); }
+.wo .wo-sr { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--muted); text-align: right; white-space: nowrap; }
+.wo .wo-sr b { color: var(--burg); }
+
+.wo .wo-mus h3 em { font-size: 1.1em; }
+.wo .wo-mus-sub { margin: -6px 0 12px; }
+.wo .wo-bars { display: grid; gap: 2px; }
+.wo .wo-bar { display: grid; grid-template-columns: 88px minmax(0, 1fr) 30px; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; margin: 0 -8px; box-sizing: content-box; border-radius: 12px; }
+.wo .wo-bar.on { background: rgba(255, 255, 255, .55); }
+.wo .wo-bar-l { font-size: 14px; font-weight: 700; text-align: left; }
+.wo .wo-bar-n { font-size: 14px; font-weight: 800; text-align: right; }
+.wo .wo-track { position: relative; height: 10px; background: rgba(255, 255, 255, .6); border-radius: 999px; overflow: hidden; }
+.wo .wo-band { position: absolute; top: 0; bottom: 0; background: rgba(47, 125, 107, .18); }
+.wo .wo-track i { position: relative; display: block; height: 100%; border-radius: 999px; }
+.wo .wo-track i.ok { background: var(--ok); }
+.wo .wo-track i.low { background: var(--low); }
+.wo .wo-track i.high { background: var(--high); }
+.wo .wo-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-weight: 700; }
+.wo .wo-key span { display: inline-flex; align-items: center; gap: 6px; }
+.wo .wo-key i { width: 12px; height: 12px; border-radius: 50%; }
+.wo .wo-key i.ok { background: var(--ok); }
+.wo .wo-key i.low { background: var(--low); }
+.wo .wo-src { margin: 8px 0 0; opacity: .75; }
+
+.wo .wo-tips dl { margin: 0; }
+.wo .wo-tips dt { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.wo .wo-tips dd { margin: 2px 0 12px; font-size: 15px; line-height: 1.45; }
+.wo .wo-tips dd:last-child { margin-bottom: 0; }
+
+@media (min-width: 900px) {
+  .wo .wo-top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .wo .wo-intro { flex: 1; margin: 0 4px 14px; }
+  .wo .wo-eq { flex: 0 0 380px; }
+  .wo .wo-filter { flex-basis: 100%; }
+  .wo .wo-cols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .wo .wo-side { position: sticky; top: 24px; }
+}

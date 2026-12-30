@@ -39,7 +39,7 @@ In GitHub Desktop: write a summary, click **Commit to main**, then click **Push 
 | `gacha.js` | Date gacha: Syracuse + NYC neighbourhoods, travel times, the picker. It is switched off (Home shows Roll a date instead; `gachaOn` in app.js). To try it early on one phone, run `localStorage.setItem('us:gacha-preview', 1)` in the console |
 | `styles.css` | Look and theme (yellow theme for Lumi = `[data-theme="p1"]`) |
 | `stickers.js`, `map.js` | Stickers and map |
-| `planner/` | Pages moved from the 2027 planner hub (2027 plan, Skills, Side hustle, Languages). Each module renders from Firestore meta docs `h27-*`; the content is imported once from Settings → Import from hub and is never in this repo. Social moved to its own Claude artifact; Odyssey was removed |
+| `planner/` | Pages moved from the 2027 planner hub (2027 plan, Skills, Side hustle, Languages). Each module renders from Firestore meta docs `h27-*`; the content is imported once from Settings → Import from hub and is never in this repo. Social moved to its own Claude artifact; Odyssey was removed. `workout.js` is the exception: a generic shared 3-day plan kept in the file itself, with gym, dumbbell and bodyweight versions and weekly sets per muscle |
 | `lang/` | Language course lessons (generic learning material) |
 | `sw.js`, `manifest.json`, `icons/` | Installable-app bits |
 | `assets/` | Mochi sprites (`mochi-px`, `mochi2-px`, `hug2-px`) and food sprites (`food-*.webp`) |
