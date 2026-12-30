@@ -144,7 +144,7 @@ const blob = (cls, inner) => `<span class="blob ${cls}"><svg viewBox="0 0 100 10
 const ui = {
   tab: localStorage.getItem('us:tab') || 'home',
   me: localStorage.getItem('us:me'),
-  list: null, person: null, sheet: null, showDone: {},
+  list: null, person: null, sheet: null, showDone: {}, planSec: localStorage.getItem('us:planSec') || 'today',
   page: 0, dir: 'next', authErr: '',
 };
 function setUI(patch) {
@@ -927,23 +927,29 @@ function goalsCard() {
   </section>`;
 }
 
+const PLAN_SECS = [['today', 'Today'], ['projects', 'Projects'], ['ideas', 'Ideas'], ['goals', 'Goals']];
 function viewPlan() {
   const projects = [...itemsOf(PL.projects), ...itemsOf(PL.ideas).filter((i) => stageOf(i) === 'doing' && (i.steps || []).length)];
+  const sec = PLAN_SECS.some(([v]) => v === ui.planSec) ? ui.planSec : 'today';
+  const count = {
+    today: itemsOf(PL.todo).filter((i) => !i.done).length,
+    projects: projects.length,
+    ideas: itemsOf(PL.ideas).filter((i) => !['done', 'shelf'].includes(stageOf(i))).length,
+    goals: itemsOf(PL.goals).filter((i) => !i.done).length,
+  };
+  const body = {
+    today: () => `<div class="plan-today">
+      <div class="plan-week">${weekCard()}</div>
+      <div>${todayCard(0)}</div></div>`,
+    projects: () => `<p class="muted small">Your projects, plus ideas marked Doing that have steps.</p>
+      <div class="plan-cards">${projects.map(projectCard).join('')}</div>
+      <form class="add-row" data-form="item" data-list="${PL.projects}"><input name="t" data-k="add-${PL.projects}" placeholder="New project: trip, move, gift…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>`,
+    ideas: () => ideaBoard(),
+    goals: () => goalsCard(),
+  }[sec]();
   return `<div class="hub-tiles">${HUB.map((m) => `<button class="hub-tile" data-act="tab" data-v="${m.page.id}">${m.page.icon}<span>${m.page.label}</span></button>`).join('')}</div>
-  <div class="plan-grid">
-    <div class="plan-week"><h3 class="sec first">This <em>week</em></h3>${weekCard()}</div>
-    <div class="col">
-      <h3 class="sec">To<em>day</em></h3>${todayCard(0)}
-      <h3 class="sec">Year <em>plan</em></h3>${goalsCard()}
-    </div>
-    <div class="col">
-      <h3 class="sec">Pro<em>jects</em></h3>
-      <p class="muted small">Your projects, plus ideas marked Doing that have steps.</p>
-      ${projects.map(projectCard).join('')}
-      <form class="add-row" data-form="item" data-list="${PL.projects}"><input name="t" data-k="add-${PL.projects}" placeholder="New project: trip, move, gift…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
-    </div>
-    <div class="plan-ideas"><h3 class="sec">Idea <em>board</em></h3>${ideaBoard()}</div>
-  </div>
+  <div class="seg plan-seg" role="tablist">${PLAN_SECS.map(([v, label]) => `<button class="${sec === v ? 'on' : ''}" role="tab" aria-selected="${sec === v}" data-act="plan-sec" data-v="${v}">${label}${count[v] ? ` <small>${count[v]}</small>` : ''}</button>`).join('')}</div>
+  <div class="plan-sec" data-k="plan-sec-${sec}">${body}</div>
   <button class="btn ghost wide" data-act="tab" data-v="lists">${st('folder')} All our lists</button>`;
 }
 
@@ -1779,6 +1785,7 @@ document.addEventListener('click', (e) => {
     case 'todo-clear': itemsOf(PL.todo).filter((x) => x.done).forEach((x) => store.remove('items', x.id)); break;
     case 'idea-move': store.set('items', id, { stage: v, done: v === 'done', doneAt: v === 'done' ? Date.now() : null }); break;
     case 'board-stage': setUI({ stage: v }); break;
+    case 'plan-sec': localStorage.setItem('us:planSec', v); setUI({ planSec: v }); scrollTo(0, 0); break;
     case 'idea-stage': store.set('items', id, { stage: v, done: v === 'done' }); break;
     case 'step-toggle': { const p = arrOf('items', id, 'steps'); p[i].done = !p[i].done; store.set('items', id, { steps: p }); break; }
     case 'step-del': { const p = arrOf('items', id, 'steps'); p.splice(i, 1); store.set('items', id, { steps: p }); break; }
