@@ -263,7 +263,7 @@ function appHTML() {
   if ((ui.tab === 'book' && bookLocked()) || (ui.tab === 'coupons' && couponsLocked())) ui.tab = 'home';
   const inList = ui.tab === 'lists' && ui.list && D().lists[ui.list];
   const views = {
-    home: [`Hi, <em>${esc(nameOf(ui.me))}</em>`, viewHome],
+    home: [`Hi, <em class="fancy">${esc(nameOf(ui.me))}</em>`, viewHome],
     us: ['About <em>us</em>', viewUs],
     lists: [inList ? 'Our <em>lists</em>' : 'Our <em>lists</em>', viewLists],
     book: ['Our <em>book</em>', viewBook],
@@ -271,7 +271,7 @@ function appHTML() {
     pet: [`${petNow().stage === 'hatched' ? esc(petNow().name || 'Our baby') : 'Our <em>egg</em>'}`, viewPet],
     map: ['Our <em>map</em>', viewMap],
     firsts: ['Our <em>firsts</em>', viewFirsts],
-    tot: ['This <em>or</em> that', viewTot],
+    tot: ['This <em class="fancy">or</em> that', viewTot],
     coupons: ['Our <em>coupons</em>', viewCoupons],
     plan: ['Our <em>plan</em>', viewPlan],
     ...Object.fromEntries(HUB.map((m) => [m.page.id, [m.page.title, () => m.view(hubCtx())]])),
@@ -371,7 +371,7 @@ function viewHome() {
         <p class="eyebrow">${esc(nameOf('p1'))} & ${esc(nameOf('p2'))}</p>
         ${dp != null && dp > 0
           ? `<h2 class="dday">D+${dp.toLocaleString()}</h2><p class="muted">${(dp - 1).toLocaleString()} days together<br>since ${fmt(a, true)}</p>`
-          : `<h2>You &<br><em>${esc(nameOf(them))}</em></h2><p><button class="link" data-act="event" data-id="anniv">Add your anniversary</button></p>`}
+          : `<h2>You &<br><em class="fancy">${esc(nameOf(them))}</em></h2><p><button class="link" data-act="event" data-id="anniv">Add your anniversary</button></p>`}
       </div>
       ${next ? blob('blue hero-blob', `<small>D+${next.n}</small><b>${next.k || st('party')}</b><small>${next.k ? 'days to go' : 'today!'}</small>`) : blob('blue hero-blob', `<b>${st('heart')}</b>`)}
     </section>
@@ -1097,7 +1097,7 @@ function totCard(onHome) {
         ${theirs != null ? `<p class="muted small tot-hint">${esc(nameOf(them))} already answered. Pick to see!</p>` : ''}</section>`
     : `<section class="tot done" data-k="tot-done-${day}">
         <small class="kicker">Today's question · ${today}</small>
-        <p class="tot-q">${esc(TOT[q][0])} <em>or</em> ${esc(TOT[q][1])}</p>
+        <p class="tot-q">${esc(TOT[q][0])} <em class="fancy">or</em> ${esc(TOT[q][1])}</p>
         ${theirs == null
           ? `<div class="tot-reveal wait">You picked <b>${esc(pick(day, me))}</b>. Waiting for ${esc(nameOf(them))}…</div>`
           : mine === theirs
