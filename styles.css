@@ -782,3 +782,6 @@ body.snowy #snow { display: block; }
 .draw-grid figcaption { display: flex; justify-content: space-between; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .draw-card { container-type: inline-size; }
 @container (max-width: 420px) { .pad-btn:not(.ghost) { flex: 1 0 100%; } }
+.chip-row + .card.today { margin-top: 14px; }
+/* long words and links in items wrap instead of widening the page */
+.item-body, .item-body > span, .idea-body b, .idea-body small, .proj-head b { overflow-wrap: anywhere; }

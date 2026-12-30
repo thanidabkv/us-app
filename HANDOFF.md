@@ -36,7 +36,7 @@ In GitHub Desktop: write a summary, click **Commit to main**, then click **Push 
 | `app.js` | All screens, actions, and Mochi's care logic (feed menu `FOODS`, reactions `reactionFor`, idle face `faceFor`) |
 | `art.js` | Mochi's drawing: picture plus doodle faces (`doodleFace`), outfits (`OUTFIT_ART`), props like the heart/confetti/banana hat (`propSVG`), the hug card (`kissSVG`), food icons |
 | `store.js` | Saving and Firebase sync |
-| `gacha.js` | Date gacha: Syracuse + NYC neighbourhoods, travel times, the picker. It appears on Jan 1, 2027 (`GACHA_LAUNCH` in app.js). To try it early on one phone, run `localStorage.setItem('us:gacha-preview', 1)` in the console |
+| `gacha.js` | Date gacha: Syracuse + NYC neighbourhoods, travel times, the picker. It is on from Dec 30, 2026 (`GACHA_LAUNCH` in app.js). To try it early on one phone, run `localStorage.setItem('us:gacha-preview', 1)` in the console |
 | `styles.css` | Look and theme (yellow theme for Lumi = `[data-theme="p1"]`) |
 | `stickers.js`, `map.js` | Stickers and map |
 | `sw.js`, `manifest.json`, `icons/` | Installable-app bits |

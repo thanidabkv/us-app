@@ -111,7 +111,7 @@ const petMood = (p) => { const m = (p.hunger + p.happy) / 2; return m >= 65 ? 'h
 const isBirthday = () => outfitInSeason({ days: () => [D().events.bday_p1?.date, D().events.bday_p2?.date], span: 0 });
 const idleProp = (p, mood) => (isBirthday() || isChristmas() ? 'gift' : !p.outfit && mood === 'happy' ? 'bananahat' : '');
 const faceFor = (p, mood) => (mood === 'sad' && p.happy < 20 ? 'cry' : p.hunger < 35 ? 'drool' : mood);
-const GACHA_LAUNCH = '2027-01-01';
+const GACHA_LAUNCH = '2026-12-30';
 const gachaOn = () => dayKey() >= GACHA_LAUNCH || !!localStorage.getItem('us:gacha-preview');
 const gPrefs = () => JSON.parse(localStorage.getItem('us:gacha') || '{}');
 const gSave = (p) => localStorage.setItem('us:gacha', JSON.stringify({ ...gPrefs(), ...p }));
