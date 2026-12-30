@@ -719,7 +719,7 @@ body.snowy #snow { display: block; }
 
 /* ── laptop: sidebar + columns (phones keep the bottom bar) ── */
 @media (min-width: 900px) {
-  #app { max-width: 1280px; display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 40px; padding: 0 32px 0 0; }
+  #app:has(> .side) { max-width: 1280px; display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 40px; padding: 0 32px 0 0; }
   .tabs { display: none; }
   .side { display: flex; flex-direction: column; grid-row: 1 / span 2; position: sticky; top: 0; height: 100dvh; padding: 24px 0 24px 20px; }
   .side-brand { margin: 0 12px 22px; font: 900 34px/1 var(--sans); letter-spacing: -.04em; }
