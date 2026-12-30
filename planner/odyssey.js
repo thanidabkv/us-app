@@ -88,7 +88,7 @@ function compareView(c, s, ctx) {
 }
 
 export function view(ctx) {
-  const c = ctx.D().meta['h27-odyssey'];
+  const c = ctx.content('odyssey');
   if (!c) return ctx.notImported();
   const s = ctx.state('odyssey');
   const ids = c.lives.map((L) => L.id);

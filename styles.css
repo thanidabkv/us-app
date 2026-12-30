@@ -828,3 +828,15 @@ body.snowy #snow { display: block; }
 .tot-more svg { width: 14px; height: 14px; }
 .card.today + .tot { margin-top: 0; }
 @media (min-width: 900px) { .menu-btn { display: none; } }
+
+/* iPhone calendar */
+.wd-ev.cal { background: var(--paper); border: 1.5px dashed var(--blue-2); font-size: 11px; font-weight: 700; }
+.wd-ev.cal > i { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (min-width: 900px) { .wd-ev.cal > i { flex: 0 0 auto; color: var(--muted); } }
+.sched { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 6px; }
+.sched li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 12px; background: var(--blue); }
+.sched time { font-size: 12px; font-weight: 700; }
+.sched span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.sched small { display: block; font-weight: 400; opacity: .7; }
+@media (min-width: 900px) { .side-foot { flex: 0 0 auto; overflow: visible; margin: auto 0 10px; padding-top: 10px; border-top: 1px solid var(--line); } .side-foot + .side-add { margin-top: 0; } }
+.menu-foot { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }

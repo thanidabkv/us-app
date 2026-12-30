@@ -118,3 +118,6 @@
   .lng-ph h2 { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .lng-ls { scroll-behavior: auto; } }
+
+/* Audio is only for Cantonese: hide play buttons on the other languages */
+.lng.no-audio .lng-play, .lng.no-audio [data-act="lang-all"], .lng.no-audio .lng-tools [data-act="lang-say"] { display: none; }

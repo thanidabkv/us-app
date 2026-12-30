@@ -3,7 +3,7 @@
 export const page = { id: 'plan27', label: '2027', title: '2027 <em>plan</em>', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4z"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8 14h3M8 17h6"/></svg>' };
 
 const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const content = (ctx) => ctx.D().meta['h27-plan27'];
+const content = (ctx) => ctx.content('plan27');
 const isDone = (ctx, id) => !!ctx.state('plan27')[`done_${id}`];
 const tagCls = (t) => `p27-t-${String(t || '').replace(/[^a-z]/g, '')}`;
 const range = (a, b) => (a === b ? M[a - 1] : `${M[a - 1]} – ${M[b - 1]}`);

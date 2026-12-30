@@ -6,7 +6,7 @@ export const page = { id: 'hustle', label: 'Side hustle', title: 'Side <em>hustl
 const FIT = { great: 'Great fit', good: 'Good fit', stretch: 'Stretch' };
 const openAI = new Set(); // ideas whose "How to use Claude" panel is open (this device only)
 
-const content = (ctx) => ctx.D().meta['h27-hustle'];
+const content = (ctx) => ctx.content('hustle');
 const tabOf = (ctx) => (ctx.ui.hustleTab === 'etsy' ? 'etsy' : 'road');
 const roadItems = (c) => c.roadmap.plan.flatMap((cl) => cl.ideas.flatMap((i) => i.groups.flatMap((g) => g.items)));
 const etsyItems = (part) => part.sections.flatMap((s) => s.items || []);

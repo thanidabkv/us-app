@@ -6,7 +6,9 @@
 export const page = { id: 'lang', label: 'Languages', title: 'Language <em>course</em>', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 3-3 7-7 8"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>' };
 
 const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
-const NOTE = 'Audio uses your browser’s built-in voices. If one doesn’t play, add a Korean, Chinese, Japanese or Cantonese (Hong Kong) voice in your device’s speech settings.';
+const NOTE = 'Cantonese audio uses your browser’s built-in voices. If it doesn’t play, add a Cantonese (Hong Kong) voice in your device’s speech settings.';
+// Audio is only for Cantonese; the other languages are read, not played.
+const AUDIO = new Set(['yue']);
 
 // ── course data (fetched from the repo, cached) ───────────────
 let C = null, cLoad = null, cFail = false;
@@ -77,6 +79,7 @@ let voices = [];
 const lv = () => { try { voices = speechSynthesis.getVoices(); } catch (e) { /* none */ } };
 try { lv(); speechSynthesis.onvoiceschanged = lv; } catch (e) { /* none */ }
 function say(text, lang) {
+  if (String(lang).toLowerCase() !== 'zh-hk') return; // Cantonese only
   try {
     const u = new SpeechSynthesisUtterance(String(text).replace(/\s\/\s/g, '，'));
     u.lang = lang; u.rate = 0.85;
@@ -95,7 +98,7 @@ const rich = (esc, x) => esc(x).replace(/&lt;(\/?)(b|i)&gt;/g, '<$1$2>').replace
 // ── view ─────────────────────────────────────────────────────
 export function view(ctx) {
   rerender = ctx.render;
-  if (!ctx.D().meta['h27-lang']) return ctx.notImported();
+  if (!ctx.content('lang')) return ctx.notImported();
   if (!C) {
     loadCourse();
     return `<section class="card lng-msg"><p class="muted">${cFail ? 'The course couldn’t be loaded. Check your connection and reopen this page.' : 'Loading the course…'}</p></section>`;
@@ -104,14 +107,14 @@ export function view(ctx) {
   const t = V.t, lv = lvOf(ctx, t);
   if (lv === 3) loadLevel(lvRaw(ctx, t));
   if (lv !== 1 && V.l === 0) V.l = 1;
-  return `<div class="lng" data-t="${t}">
+  return `<div class="lng ${AUDIO.has(t) ? '' : 'no-audio'}" data-t="${t}">
     <p class="lng-intro muted">${ctx.esc(C.intro)}</p>
     <div class="lng-tracks" role="tablist" aria-label="Language">${C.keys.map((k) => trackBtn(ctx, k)).join('')}</div>
     <div class="lng-desk">
       ${side(ctx)}
       <section class="card lng-panel" aria-live="polite">${V.mode === 'quiz' && Z ? quiz(ctx) : lv === 3 ? path(ctx) : learn(ctx)}</section>
     </div>
-    <p class="lng-note muted small">${ctx.esc(note)}</p>
+    ${AUDIO.has(t) ? `<p class="lng-note muted small">${ctx.esc(note)}</p>` : ''}
   </div>`;
 }
 

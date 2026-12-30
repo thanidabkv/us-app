@@ -9,6 +9,7 @@ import * as SKL from './planner/skills.js';
 import * as SOC from './planner/social.js';
 import * as HUS from './planner/hustle.js';
 import * as LNG from './planner/lang.js';
+import { parseICS, occurrences, onDate } from './calendar.js';
 // Pages moved from the 2027 planner hub. Each module: page, view(ctx), act(name, el, ctx), optional sheet(s, ctx, top), mount(ctx).
 const HUB = [P27, ODY, SKL, SOC, HUS, LNG];
 const HUB_IDS = HUB.map((m) => m.page.id);
@@ -202,7 +203,7 @@ const I = {
   list: svg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>'),
   book: svg('<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>'),
   cal: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
-  gear: svg('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+  gear: svg('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
   back: svg('<path d="M15 18l-6-6 6-6"/>'),
   edit: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
   left: svg('<path d="M15 18l-6-6 6-6"/>'),
@@ -286,6 +287,7 @@ function appHTML() {
       <p class="side-brand">Us</p>
       <nav class="side-nav">${SIDE.map(sideBtn).join('')}
         <p class="side-group">2027</p>${HUB.map((m) => sideBtn([m.page.id, m.page.label, m.page.icon])).join('')}</nav>
+      <nav class="side-nav side-foot"><button class="${ui.sheet?.type === 'settings' ? 'on' : ''}" data-act="settings">${I.gear}<span>Settings</span></button></nav>
       <button class="btn side-add" data-act="quick">${I.plus}<span>Add something</span></button>
     </aside>
     <header class="top">
@@ -731,8 +733,17 @@ function drawCard() {
 }
 
 // ── 2027 hub pages: shared helpers handed to each module ────
+// Hub pages are saved as one JSON text field: Firestore rejects lists inside lists, which some pages have.
+const hubCache = new Map();
+function hubContent(id) {
+  const m = D().meta[`h27-${id}`];
+  if (!m || typeof m.json !== 'string') return m;
+  if (hubCache.get(id)?.src !== m.json) { try { hubCache.set(id, { src: m.json, v: JSON.parse(m.json) }); } catch { return null; } }
+  return hubCache.get(id).v;
+}
 function hubCtx() {
   return {
+    content: hubContent,
     D, store, ui, esc, st, toast, render, setUI, uid, nameOf, other, today, parse, fmt, addDays, daysBetween, I,
     me: ui.me,
     // Flat top-level fields only: Firestore merges nested maps but local mode replaces them.
@@ -768,6 +779,13 @@ function weekPlanRows() {
     <button class="item-body" data-act="tab" data-v="plan27"><span>${esc(x.text)}</span>${x.lane ? `<small>${esc(x.lane)}</small>` : ''}</button></li>`).join('')}</ul>`;
 }
 
+// Today's events from the iPhone calendar.
+function scheduleRows() {
+  const evs = calOn(today());
+  if (!evs.length) return '';
+  return `<p class="kicker today-sub">Calendar</p><ul class="sched">${evs.map((o) => `<li><time>${esc(calTime(o))}</time><span>${esc(o.title)}${o.where ? `<small>${esc(o.where)}</small>` : ''}</span></li>`).join('')}</ul>`;
+}
+
 function todayCard(max) {
   const t = today();
   const its = itemsOf(PL.todo);
@@ -777,6 +795,7 @@ function todayCard(max) {
     <small class="kicker">${t.toLocaleDateString(undefined, { weekday: 'long' })}</small>
     <h3>${t.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</h3>
     <p class="muted small">${open.length ? `${open.length} thing${open.length > 1 ? 's' : ''} to do together` : 'Nothing on the to-do list'}</p>
+    ${scheduleRows()}
     <ul class="items mini">${shown.map(planRow).join('')}</ul>
     ${weekPlanRows()}
     ${max && open.length > max ? `<button class="link small" data-act="tab" data-v="plan">${open.length - max} more →</button>` : ''}
@@ -786,6 +805,31 @@ function todayCard(max) {
       ${ui.showDone[PL.todo] ? `<button class="link small" data-act="todo-clear">Clear done</button>` : ''}` : ''}
   </section>`;
 }
+
+// ── iPhone calendar ─────────────────────────────────────────
+// Read through the relay (relay/calendar-worker.js). Kept in memory only, never saved to the shared space.
+const cal = { occ: [], at: 0, err: '', busy: false };
+const calCfg = () => D().meta.calendar || {};
+async function loadCal(force) {
+  const { relay, key } = calCfg();
+  if (!relay || !key) { if (cal.occ.length || cal.err) { cal.occ = []; cal.err = ''; cal.at = 0; render(); } return; }
+  const sig = `${relay}|${key}`;
+  if (sig !== cal.sig) { cal.sig = sig; clearTimeout(cal.wait); cal.wait = setTimeout(() => loadCal(true), 900); return; } // wait for typing to stop
+  if (cal.busy || (!force && Date.now() - cal.at < 10 * 60000)) return;
+  cal.busy = true;
+  try {
+    const r = await fetch(relay.trim(), { headers: { 'X-Us-Key': key.trim() }, cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status === 403 ? 'Wrong calendar password' : (await r.text()).slice(0, 80) || `Error ${r.status}`);
+    const t = today();
+    cal.occ = occurrences(parseICS(await r.text()), addDays(t, -62), addDays(t, 120));
+    cal.err = '';
+  } catch (e) { cal.err = e.message === 'Failed to fetch' ? 'Could not reach the calendar relay' : e.message; }
+  cal.at = Date.now(); cal.busy = false;
+  render();
+}
+const calOn = (d) => cal.occ.filter((o) => onDate(o, d));
+const hm = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const calTime = (o) => o.allDay ? 'All day' : hm(o.start);
 
 // What happens on day d: special days (yearly or one-off), dated plans, the next visit, D+100 milestones.
 function onDay(d) {
@@ -799,6 +843,7 @@ function onDay(d) {
   if (v?.date && +parse(v.date) === +d) out.push({ act: 'visit', label: `See ${nameOf(other(ui.me))}`, emoji: 'hearts' });
   const a = annivStart();
   if (a) { const n = daysBetween(a, d) + 1; if (n > 0 && n % 100 === 0) out.push({ act: '', label: `D+${n}`, emoji: 'party' }); }
+  calOn(d).forEach((o) => out.push({ cal: true, label: o.title, time: o.allDay ? '' : hm(o.start) }));
   return out;
 }
 
@@ -819,7 +864,9 @@ function weekCard() {
       return `<div class="wd ${isT ? 'is-today' : ''} ${d < t ? 'past' : ''}">
         <button class="wd-head" data-act="new-plan" data-v="${iso(d)}" aria-label="Add a plan on ${d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}">
           <small>${d.toLocaleDateString(undefined, { weekday: 'short' })}</small><b>${d.getDate()}</b></button>
-        <div class="wd-evs">${evs.map((x) => x.act
+        <div class="wd-evs">${evs.map((x) => x.cal
+          ? `<span class="wd-ev cal" title="${esc((x.time ? x.time + ' ' : '') + x.label)}"><i>${esc(x.time || '•')}</i><span>${esc(x.label)}</span></span>`
+          : x.act
           ? `<button class="wd-ev ${x.plan ? 'plan' : ''}" data-act="${x.act}" data-id="${x.id || ''}">${st(x.emoji || 'heart')}<span>${esc(x.label)}</span></button>`
           : `<span class="wd-ev">${st(x.emoji)}<span>${esc(x.label)}</span></span>`).join('')}
           <button class="wd-add" data-act="new-plan" data-v="${iso(d)}" aria-label="Add a plan">＋</button></div>
@@ -1312,6 +1359,14 @@ function sheetHTML() {
       <label class="lbl">2027 planner hub</label>
       <label class="btn soft wide import-btn">${D().meta.h27?.importedAt ? 'Import again' : 'Import from hub'}<input type="file" accept=".json,application/json" data-import-hub hidden></label>
       <p class="muted small">${D().meta.h27?.importedAt ? `Imported ${new Date(D().meta.h27.importedAt).toLocaleDateString()}. Importing again updates the same entries.` : 'Pick us-import.json from your computer. It is saved to your shared space, not to the app’s code.'}</p>
+      <label class="lbl">iPhone calendar</label>
+      <div class="stack">
+        <input class="field" data-bind="meta" data-id="calendar" data-field="relay" data-k="cal-relay" value="${esc(calCfg().relay || '')}" placeholder="Relay address (https://us-calendar….workers.dev)" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input class="field" type="password" data-bind="meta" data-id="calendar" data-field="key" data-k="cal-key" value="${esc(calCfg().key || '')}" placeholder="Relay password" autocomplete="off">
+      </div>
+      <p class="muted small">${!calCfg().relay || !calCfg().key ? 'Shows your iPhone calendar in the week view and Today card.'
+        : cal.err ? `Problem: ${esc(cal.err)}` : cal.at ? `${cal.occ.length} events loaded at ${hm(new Date(cal.at))}.` : 'Loading…'}</p>
+      ${calCfg().relay && calCfg().key ? `<button class="btn soft wide" data-act="cal-refresh">${cal.busy ? 'Loading…' : 'Refresh calendar'}</button>` : ''}
       <label class="lbl">Sync</label>
       ${store.mode === 'local'
         ? `<div class="card butter"><b>Saved on this phone only</b><p class="small">Turn on Firebase in config.js so you and ${esc(nameOf(other(ui.me)))} share everything.</p></div>
@@ -1366,7 +1421,8 @@ function sheetHTML() {
       const row = ([id, label, icon]) => (id === 'book' && bookLocked()) || (id === 'coupons' && couponsLocked()) ? ''
         : `<button class="menu-row ${ui.tab === id ? 'on' : ''}" data-act="menu-go" data-v="${id}">${icon}<span>${label}</span>${id === 'tot' && totPending() ? '<i class="dot"></i>' : ''}</button>`;
       return top('All <em>pages</em>') + `<nav class="menu-list">${SIDE.map(row).join('')}</nav>
-        <p class="side-group">2027</p><nav class="menu-list">${HUB.map((m) => row([m.page.id, m.page.label, m.page.icon])).join('')}</nav>`;
+        <p class="side-group">2027</p><nav class="menu-list">${HUB.map((m) => row([m.page.id, m.page.label, m.page.icon])).join('')}</nav>
+        <nav class="menu-list menu-foot"><button class="menu-row" data-act="settings">${I.gear}<span>Settings</span></button></nav>`;
     }
     case 'hub': { const m = HUB.find((x) => x.page.id === s.page); return m?.sheet ? m.sheet(s, hubCtx(), top) : null; }
 
@@ -1574,6 +1630,7 @@ document.addEventListener('click', (e) => {
   switch (act) {
     case 'tab': setUI({ tab: v, list: null }); window.scrollTo(0, 0); break;
     case 'settings': setUI({ sheet: { type: 'settings' } }); break;
+    case 'cal-refresh': loadCal(true); render(); break;
     case 'menu': setUI({ sheet: { type: 'menu' } }); break;
     case 'menu-go': setUI({ sheet: null, tab: v, list: null }); window.scrollTo(0, 0); break;
     case 'close': closeSheet(); break;
@@ -1994,13 +2051,19 @@ document.addEventListener('change', async (e) => {
   if (!data || data.v !== 1 || typeof data.meta !== 'object') { toast("That file isn't an import file"); return; }
   if (!confirm('Import your 2027 planner hub? Everything goes into your shared space, so both of you will see it.')) return;
   toast('Importing…');
-  for (const [id, fields] of Object.entries(data.meta)) if (id.startsWith('h27')) await store.set('meta', id, fields);
-  for (const it of data.items || []) { if (!it.id) continue; const { id, ...rest } = it; await store.set('items', id, { by: ui.me, ...rest }); }
   let n = 0;
-  for (const p of data.photos || []) {
-    try { await store.set('items', p.id, { list: 'h27:photos', name: p.name, img: await shrinkDataURL(p.src, 900, 0.72), createdAt: Date.now() }); n++; } catch { /* skip a broken photo */ }
-  }
-  await store.set('meta', 'h27', { importedAt: Date.now() });
+  try {
+    for (const [id, fields] of Object.entries(data.meta)) {
+      if (!id.startsWith('h27-')) continue;
+      // Progress docs (-st) keep flat fields; page content goes in as one text field.
+      await store.set('meta', id, id.endsWith('-st') ? fields : { json: JSON.stringify(fields) });
+    }
+    for (const it of data.items || []) { if (!it.id) continue; const { id, ...rest } = it; await store.set('items', id, { by: ui.me, ...rest }); }
+    for (const p of data.photos || []) {
+      try { await store.set('items', p.id, { list: 'h27:photos', name: p.name, img: await shrinkDataURL(p.src, 900, 0.72), createdAt: Date.now() }); n++; } catch { /* skip a broken photo */ }
+    }
+    await store.set('meta', 'h27', { importedAt: Date.now() });
+  } catch (err) { console.error(err); toast(`Import stopped: ${err.message || err}`); return; }
   toast(`Imported${n ? ` with ${n} photos` : ''}`);
 });
 document.addEventListener('input', (e) => {
@@ -2119,7 +2182,8 @@ document.addEventListener('touchend', (e) => {
 // Escape / swipe-down closes the dialog. Skip a late 'close' from a sheet that was already
 // replaced by a new one, or it would shut (and maybe delete) the new one.
 $('#sheet').addEventListener('close', () => { if (ui.sheet && !$('#sheet').open) closeSheet(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); }); // refresh countdowns
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); loadCal(); } }); // refresh countdowns and calendar
+setInterval(() => { if (!document.hidden) loadCal(); }, 15 * 60000);
 setInterval(() => { if (!document.hidden && (ui.tab === 'pet' || ui.tab === 'home')) render(); }, 60000);
 window.addEventListener('store-error', (e) => toast(e.detail));
 
@@ -2173,7 +2237,7 @@ function unlockOutfits() {
 }
 store.on(() => {
   if (store.ready && !store.error && !seeded && !D().meta.app) { seeded = true; seed(); }
-  if (store.ready && !store.error) { resetPetOnce(); ensureChristmas(); unlockOutfits(); notices(); }
+  if (store.ready && !store.error) { resetPetOnce(); ensureChristmas(); unlockOutfits(); notices(); loadCal(); }
   render();
 });
 render();

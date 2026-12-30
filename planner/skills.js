@@ -41,7 +41,7 @@ function output(all, s, esc) {
 }
 
 export function view(ctx) {
-  const c = ctx.D().meta['h27-skills'];
+  const c = ctx.content('skills');
   if (!c) return ctx.notImported();
   const { esc, ui } = ctx, s = ctx.state('skills');
   const all = c.skills || [];

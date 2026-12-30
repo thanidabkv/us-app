@@ -7,7 +7,7 @@ const ST_DOC = 'h27-social-st';
 const TABS = [['posts', 'Posts'], ['shoot', 'Shoot week'], ['bank', 'Idea bank'], ['saves', 'Saves'], ['guide', 'Guide']];
 const STATUSES = [['outline', 'Outline'], ['drafted', 'Drafted'], ['ready', 'Ready'], ['posted', 'Posted']];
 
-const content = (ctx) => ctx.D().meta['h27-social'];
+const content = (ctx) => ctx.content('social');
 const pad2 = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const monday = (ctx) => { const t = ctx.today(); return ctx.addDays(t, -((t.getDay() + 6) % 7)); };
