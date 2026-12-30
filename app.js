@@ -3,6 +3,15 @@ import { eggSVG, monkeySVG, kissSVG, softIcon } from './art.js';
 import { st, STICKER_PICKS } from './stickers.js';
 import { loadMap } from './map.js?v=3';
 import { CITIES, AREAS, areaOf, travel, FAR, pickIdea, mapsLink, weather } from './gacha.js';
+import * as P27 from './planner/plan27.js';
+import * as ODY from './planner/odyssey.js';
+import * as SKL from './planner/skills.js';
+import * as SOC from './planner/social.js';
+import * as HUS from './planner/hustle.js';
+import * as LNG from './planner/lang.js';
+// Pages moved from the 2027 planner hub. Each module: page, view(ctx), act(name, el, ctx), optional sheet(s, ctx, top), mount(ctx).
+const HUB = [P27, ODY, SKL, SOC, HUS, LNG];
+const HUB_IDS = HUB.map((m) => m.page.id);
 
 // ── helpers ─────────────────────────────────────────────────
 const $ = (s, r = document) => r.querySelector(s);
@@ -112,7 +121,8 @@ const isBirthday = () => outfitInSeason({ days: () => [D().events.bday_p1?.date,
 const idleProp = (p, mood) => (isBirthday() || isChristmas() ? 'gift' : !p.outfit && mood === 'happy' ? 'bananahat' : '');
 const faceFor = (p, mood) => (mood === 'sad' && p.happy < 20 ? 'cry' : p.hunger < 35 ? 'drool' : mood);
 const GACHA_LAUNCH = '2026-12-30';
-const gachaOn = () => dayKey() >= GACHA_LAUNCH || !!localStorage.getItem('us:gacha-preview');
+// Switched off: Mina prefers the simpler Roll a date. The preview flag still opens it on one phone.
+const gachaOn = () => !!localStorage.getItem('us:gacha-preview');
 const gPrefs = () => JSON.parse(localStorage.getItem('us:gacha') || '{}');
 const gSave = (p) => localStorage.setItem('us:gacha', JSON.stringify({ ...gPrefs(), ...p }));
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -200,6 +210,7 @@ const I = {
   paw: svg('<circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/><path d="M12 12c-3 0-5.5 3-5.5 5.5 0 1.5 1.2 2.5 2.7 2.5 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.5 0 2.7-1 2.7-2.5C17.5 15 15 12 12 12z"/>'),
   globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   spark: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'),
   star: svg('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
   ticket: svg('<path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 0 0-4V6H3z" transform="translate(0 -1)"/><path d="M14 6v12" stroke-dasharray="2 2"/>'),
@@ -236,7 +247,7 @@ function seed() {
 
 // ── screens ─────────────────────────────────────────────────
 const TABS = [['home', 'Home', I.home], ['plan', 'Plan', I.cal], ['pet', 'Pet', I.paw], ['book', 'Book', I.book]];
-const SUBPAGES = ['us', 'map', 'days', 'firsts', 'tot', 'coupons'];
+const SUBPAGES = ['us', 'map', 'days', 'firsts', 'tot', 'coupons', ...HUB_IDS];
 // Laptop sidebar (900px and wider): every screen, not just the four bottom tabs.
 const SIDE = [['home', 'Home', I.home], ['plan', 'Plan', I.cal], ['days', 'Special days', I.heart], ['lists', 'Lists', I.list], ['pet', 'Pet', I.paw], ['book', 'Book', I.book], ['tot', 'This or that', I.spark], ['firsts', 'Our firsts', I.star], ['map', 'Our map', I.globe], ['coupons', 'Love coupons', I.ticket]];
 
@@ -262,6 +273,7 @@ function appHTML() {
     tot: ['This <em>or</em> that', viewTot],
     coupons: ['Our <em>coupons</em>', viewCoupons],
     plan: ['Our <em>plan</em>', viewPlan],
+    ...Object.fromEntries(HUB.map((m) => [m.page.id, [m.page.title, () => m.view(hubCtx())]])),
   };
   const [title, view] = views[ui.tab] || views.home;
   const navBtn = ([id, label, icon]) => id === 'book' && bookLocked()
@@ -272,16 +284,18 @@ function appHTML() {
   return `
     <aside class="side">
       <p class="side-brand">Us</p>
-      <nav class="side-nav">${SIDE.map(sideBtn).join('')}</nav>
+      <nav class="side-nav">${SIDE.map(sideBtn).join('')}
+        <p class="side-group">2027</p>${HUB.map((m) => sideBtn([m.page.id, m.page.label, m.page.icon])).join('')}</nav>
       <button class="btn side-add" data-act="quick">${I.plus}<span>Add something</span></button>
     </aside>
     <header class="top">
-      ${inList ? `<button class="icon-btn" data-act="back" aria-label="Back">${I.back}</button>` : SUBPAGES.includes(ui.tab) ? `<button class="icon-btn sub-back" data-act="tab" data-v="home" aria-label="Back">${I.back}</button>` : ui.tab === 'lists' ? `<button class="icon-btn sub-back" data-act="tab" data-v="plan" aria-label="Back to plan">${I.back}</button>` : ''}
+      ${inList ? `<button class="icon-btn" data-act="back" aria-label="Back">${I.back}</button>` : SUBPAGES.includes(ui.tab) ? `<button class="icon-btn sub-back" data-act="tab" data-v="${HUB_IDS.includes(ui.tab) ? 'plan' : 'home'}" aria-label="Back">${I.back}</button>` : ui.tab === 'lists' ? `<button class="icon-btn sub-back" data-act="tab" data-v="plan" aria-label="Back to plan">${I.back}</button>` : ''}
       <h1>${title}</h1>
       <button class="avatars ${ui.tab === 'us' ? 'on' : ''}" data-act="tab" data-v="us" aria-label="About us">
         <span class="av p1">${esc(nameOf('p1').slice(0, 1))}</span><span class="av p2">${esc(nameOf('p2').slice(0, 1))}</span>
       </button>
       <button class="icon-btn" data-act="settings" aria-label="Settings">${I.gear}</button>
+      <button class="icon-btn menu-btn" data-act="menu" aria-label="All pages">${I.menu}</button>
     </header>
     <main data-k="view-${ui.tab}">${view()}</main>
     <nav class="tabs">
@@ -369,13 +383,14 @@ function viewHome() {
 
     <div class="chip-row">
       ${D().lists.dates ? (gachaOn() ? `<button class="pill dark" data-act="gacha">${st('ball')} Date gacha</button>` : `<button class="pill dark" data-act="pick" data-list="dates">${st('dice')} Roll a date</button>`) : ''}
-      <button class="pill" data-act="tab" data-v="tot">${st('sparkle')} This or that${totPending() ? '<i class="dot"></i>' : ''}</button>
       <button class="pill" data-act="tab" data-v="firsts">${st('star')} Our firsts</button>
       <button class="pill" data-act="tab" data-v="map">${st('map')} Our map</button>
       <button class="pill" data-act="tab" data-v="lists">${st('folder')} Our lists</button>
     </div>
 
     ${todayCard(5)}
+
+    ${totCard(true)}
 
     <h3 class="sec">Count<em>downs</em></h3>
     <div class="cd-row"><button class="cd visit" data-act="visit">
@@ -715,11 +730,24 @@ function drawCard() {
   </section>`;
 }
 
+// ── 2027 hub pages: shared helpers handed to each module ────
+function hubCtx() {
+  return {
+    D, store, ui, esc, st, toast, render, setUI, uid, nameOf, other, today, parse, fmt, addDays, daysBetween, I,
+    me: ui.me,
+    // Flat top-level fields only: Firestore merges nested maps but local mode replaces them.
+    state: (id) => D().meta[`h27-${id}-st`] || {},
+    setState: (id, patch) => store.set('meta', `h27-${id}-st`, patch),
+    notImported: () => `<section class="card butter"><h3>Nothing here yet</h3><p class="small">Import your 2027 planner hub from Settings to fill this page.</p><button class="btn wide" data-act="settings">Open Settings</button></section>`,
+  };
+}
+
 // ── Planner: to-do, week, projects, ideas, year goals ──────
 // Stored as ordinary `items` (and dated plans as `events`) so the existing Firestore
 // rules cover them. The `plan:*` list ids have no list doc, so the Lists tab never shows them.
 const PL = { todo: 'plan:todo', projects: 'plan:projects', ideas: 'plan:ideas', goals: 'plan:goals-2027' };
-const STAGES = [['idea', 'Idea'], ['doing', 'Doing'], ['done', 'Done']];
+const STAGES = [['spark', 'Spark'], ['shape', 'Shaping'], ['doing', 'Doing'], ['done', 'Done'], ['shelf', 'Shelved']];
+const stageOf = (i) => (!i.stage || i.stage === 'idea' ? 'spark' : i.stage);
 const isPlanItem = (it) => String(it?.list || '').startsWith('plan:');
 const iso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
@@ -729,6 +757,15 @@ function planRow(i) {
     <button class="item-body" data-act="item" data-id="${i.id}"><span>${esc(i.text)}</span>${i.note ? `<small>${esc(i.note)}</small>` : ''}</button>
     ${i.by ? `<span class="dot ${i.by}" title="Added by ${esc(nameOf(i.by))}"></span>` : ''}
     <button class="x" data-act="plan-item-del" data-id="${i.id}" aria-label="Delete">✕</button></li>`;
+}
+
+// This week's items from the 2027 plan page, ticked through that page's own action.
+function weekPlanRows() {
+  const its = P27.todayItems?.(hubCtx()) || [];
+  if (!its.length) return '';
+  return `<p class="kicker today-sub">2027 plan · this week</p><ul class="items mini">${its.map((x) => `<li class="item ${x.done ? 'is-done' : ''}">
+    <button class="check" data-act="plan27-tick" data-id="${esc(x.id)}" aria-label="Done">${x.done ? '✓' : ''}</button>
+    <button class="item-body" data-act="tab" data-v="plan27"><span>${esc(x.text)}</span>${x.lane ? `<small>${esc(x.lane)}</small>` : ''}</button></li>`).join('')}</ul>`;
 }
 
 function todayCard(max) {
@@ -741,6 +778,7 @@ function todayCard(max) {
     <h3>${t.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</h3>
     <p class="muted small">${open.length ? `${open.length} thing${open.length > 1 ? 's' : ''} to do together` : 'Nothing on the to-do list'}</p>
     <ul class="items mini">${shown.map(planRow).join('')}</ul>
+    ${weekPlanRows()}
     ${max && open.length > max ? `<button class="link small" data-act="tab" data-v="plan">${open.length - max} more →</button>` : ''}
     <form class="add-row" data-form="item" data-list="${PL.todo}"><input name="t" data-k="add-${PL.todo}${max ? '-h' : ''}" placeholder="Add a to-do…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
     ${!max && done.length ? `<button class="link small" data-act="show-done" data-id="${PL.todo}">${ui.showDone[PL.todo] ? 'Hide' : 'Show'} done (${done.length})</button>
@@ -806,19 +844,31 @@ function projectCard(p) {
   </section>`;
 }
 
+function ideaCard(i, k) {
+  const steps = i.steps || [], n = steps.filter((x) => x.done).length;
+  const prev = STAGES[k - 1], next = STAGES[k + 1];
+  return `<div class="idea${i.paper ? ` paper-${esc(i.paper)}` : ''}">
+    <button class="idea-body" data-act="item" data-id="${i.id}">${i.tag ? `<small class="kicker">${esc(i.tag)}</small>` : ''}<b>${esc(i.text)}</b>${i.note ? `<small>${esc(i.note.split('\n')[0])}</small>` : ''}
+      ${steps.length ? `<span class="idea-prog"><span class="bar"><i style="width:${(n / steps.length) * 100}%"></i></span><small>${n} of ${steps.length}</small></span>` : ''}</button>
+    <div class="idea-move">${prev ? `<button data-act="idea-move" data-id="${i.id}" data-v="${prev[0]}" aria-label="Move to ${prev[1]}">${I.left}</button>` : '<span></span>'}
+      ${next ? `<button data-act="idea-move" data-id="${i.id}" data-v="${next[0]}" aria-label="Move to ${next[1]}">${next[1]} ${I.right}</button>` : ''}</div>
+  </div>`;
+}
+
 function ideaBoard() {
   const its = itemsOf(PL.ideas);
-  return `<div class="board">${STAGES.map(([sv, label], k) => {
-    const col = its.filter((i) => (i.stage || 'idea') === sv);
-    return `<div class="board-col s-${sv}">
+  const shelf = its.filter((i) => stageOf(i) === 'shelf');
+  const cur = ui.stage || 'spark';
+  return `<div class="board-tabs">${STAGES.slice(0, 4).map(([sv, label]) => `<button class="pill ${cur === sv ? 'dark' : ''}" data-act="board-stage" data-v="${sv}">${label} <small>${its.filter((i) => stageOf(i) === sv).length}</small></button>`).join('')}</div>
+  <div class="board">${STAGES.slice(0, 4).map(([sv, label], k) => {
+    const col = its.filter((i) => stageOf(i) === sv);
+    return `<div class="board-col s-${sv} ${cur === sv ? 'is-on' : ''}">
       <h4>${label} <small>${col.length}</small></h4>
-      ${col.map((i) => `<div class="idea">
-        <button class="idea-body" data-act="item" data-id="${i.id}"><b>${esc(i.text)}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}</button>
-        <div class="idea-move">${k ? `<button data-act="idea-move" data-id="${i.id}" data-v="${STAGES[k - 1][0]}" aria-label="Move to ${STAGES[k - 1][1]}">${I.left}</button>` : '<span></span>'}
-          ${k < 2 ? `<button data-act="idea-move" data-id="${i.id}" data-v="${STAGES[k + 1][0]}" aria-label="Move to ${STAGES[k + 1][1]}">${STAGES[k + 1][1]} ${I.right}</button>` : ''}</div>
-      </div>`).join('') || `<p class="muted small center">Nothing here</p>`}
+      ${col.map((i) => ideaCard(i, k)).join('') || `<p class="muted small center">Nothing here</p>`}
     </div>`;
   }).join('')}</div>
+  ${shelf.length ? `<button class="link small" data-act="show-done" data-id="shelf">${ui.showDone.shelf ? 'Hide' : 'Show'} shelved (${shelf.length})</button>
+    ${ui.showDone.shelf ? `<div class="board shelf">${shelf.map((i) => ideaCard(i, 4)).join('')}</div>` : ''}` : ''}
   <form class="add-row" data-form="item" data-list="${PL.ideas}"><input name="t" data-k="add-${PL.ideas}" placeholder="A date or project idea…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>`;
 }
 
@@ -833,8 +883,9 @@ function goalsCard() {
 }
 
 function viewPlan() {
-  const projects = itemsOf(PL.projects);
-  return `<div class="plan-grid">
+  const projects = [...itemsOf(PL.projects), ...itemsOf(PL.ideas).filter((i) => stageOf(i) === 'doing' && (i.steps || []).length)];
+  return `<div class="hub-tiles">${HUB.map((m) => `<button class="hub-tile" data-act="tab" data-v="${m.page.id}">${m.page.icon}<span>${m.page.label}</span></button>`).join('')}</div>
+  <div class="plan-grid">
     <div class="plan-week"><h3 class="sec first">This <em>week</em></h3>${weekCard()}</div>
     <div class="col">
       <h3 class="sec">To<em>day</em></h3>${todayCard(0)}
@@ -842,6 +893,7 @@ function viewPlan() {
     </div>
     <div class="col">
       <h3 class="sec">Pro<em>jects</em></h3>
+      <p class="muted small">Your projects, plus ideas marked Doing that have steps.</p>
       ${projects.map(projectCard).join('')}
       <form class="add-row" data-form="item" data-list="${PL.projects}"><input name="t" data-k="add-${PL.projects}" placeholder="New project: trip, move, gift…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
     </div>
@@ -980,11 +1032,9 @@ const totQ = (day) => ((day % TOT.length) + TOT.length) % TOT.length;
 const totKey = (day, who) => { const r = Math.floor(day / TOT.length); return `${r > 0 ? `r${r}_` : ''}q${totQ(day)}_${who}`; };
 const totAns = (day, who) => D().meta.tot?.[totKey(day, who)];
 const totPending = () => ui.me && totAns(totDay(), ui.me) == null;
-function viewTot() {
+// Today's question card: on Home and at the top of This or that.
+function totCard(onHome) {
   const me = ui.me, them = other(me);
-  const days = Array.from({ length: Math.max(0, totDay() + 1) }, (_, d) => d);
-  const both = days.filter((d) => totAns(d, me) != null && totAns(d, them) != null);
-  const matches = both.filter((d) => totAns(d, me) === totAns(d, them)).length;
   const day = totDay(), q = totQ(day), mine = totAns(day, me), theirs = totAns(day, them);
   const pick = (d, who) => (totAns(d, who) === 2 ? 'Neither' : TOT[totQ(d)][totAns(d, who)]);
   const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -1007,6 +1057,16 @@ function viewTot() {
             ? `<div class="tot-reveal match">${st('hearts')} You both picked <b>${esc(pick(day, me))}</b>!</div>`
             : `<div class="tot-reveal">You: <b>${esc(pick(day, me))}</b> · ${esc(nameOf(them))}: <b>${esc(pick(day, them))}</b></div>`}
         <p class="muted small">New question tomorrow · <button class="link-btn" data-act="tot-fix" data-i="${day}">Change my answer</button></p></section>`;
+  return onHome ? card.replace('<small class="kicker">Today\'s question', `<button class="link-btn tot-more" data-act="tab" data-v="tot">All answers ${I.right}</button><small class="kicker">This or that`) : card;
+}
+
+function viewTot() {
+  const me = ui.me, them = other(me);
+  const days = Array.from({ length: Math.max(0, totDay() + 1) }, (_, d) => d);
+  const both = days.filter((d) => totAns(d, me) != null && totAns(d, them) != null);
+  const matches = both.filter((d) => totAns(d, me) === totAns(d, them)).length;
+  const pick = (d, who) => (totAns(d, who) === 2 ? 'Neither' : TOT[totQ(d)][totAns(d, who)]);
+  const card = totCard(false);
   return `
     <div class="map-stats">
       <div>${blob('blue', `<b>${both.length ? Math.round((matches / both.length) * 100) : 0}%</b><small>match</small>`)}</div>
@@ -1249,6 +1309,9 @@ function sheetHTML() {
       <div class="stack">${['p1', 'p2'].map((id) => `<input class="field" data-bind="pf" data-pid="${id}" data-field="name" data-k="set-${id}" value="${esc(profile(id).name)}">`).join('')}</div>
       <label class="lbl">This phone belongs to</label>
       <div class="seg">${['p1', 'p2'].map((id) => `<button class="${ui.me === id ? 'on' : ''}" data-act="iam" data-v="${id}">${esc(nameOf(id))}</button>`).join('')}</div>
+      <label class="lbl">2027 planner hub</label>
+      <label class="btn soft wide import-btn">${D().meta.h27?.importedAt ? 'Import again' : 'Import from hub'}<input type="file" accept=".json,application/json" data-import-hub hidden></label>
+      <p class="muted small">${D().meta.h27?.importedAt ? `Imported ${new Date(D().meta.h27.importedAt).toLocaleDateString()}. Importing again updates the same entries.` : 'Pick us-import.json from your computer. It is saved to your shared space, not to the app’s code.'}</p>
       <label class="lbl">Sync</label>
       ${store.mode === 'local'
         ? `<div class="card butter"><b>Saved on this phone only</b><p class="small">Turn on Firebase in config.js so you and ${esc(nameOf(other(ui.me)))} share everything.</p></div>
@@ -1270,6 +1333,17 @@ function sheetHTML() {
         <select class="field" ${a} data-field="area" data-k="it-area-${s.id}"><option value="">Anywhere / at home</option>${Object.entries(CITIES).map(([c, cc]) => `<optgroup label="${cc.name}">${AREAS.filter((x) => x.city === c).map((x) => `<option ${it.area === x.name ? 'selected' : ''}>${x.name}</option>`).join('')}</optgroup>`).join('')}</select>
         <label class="lbl">How much did it cost? (counts toward this month's budget)</label>
         <input class="field" ${a} data-field="spent" data-k="it-spent-${s.id}" inputmode="decimal" value="${esc(it.spent)}" placeholder="$ 0">` : ''}
+        ${it.list === PL.ideas ? `
+        <label class="lbl">Stage</label>
+        <div class="chip-row in-sheet">${STAGES.map(([v, l]) => `<button class="pill ${stageOf(it) === v ? 'dark' : ''}" data-act="idea-stage" data-id="${s.id}" data-v="${v}">${l}</button>`).join('')}</div>
+        <label class="lbl">Tag</label><input class="field" ${a} data-field="tag" data-k="it-tag-${s.id}" value="${esc(it.tag)}" placeholder="web, print, app…">` : ''}
+        ${it.list === PL.ideas || it.list === PL.projects ? `
+        <label class="lbl">Steps</label>
+        <ul class="items mini steps">${(it.steps || []).map((x, k) => `<li class="item ${x.done ? 'is-done' : ''}">
+          <button class="check" data-act="step-toggle" data-id="${s.id}" data-i="${k}" aria-label="Done">${x.done ? '✓' : ''}</button>
+          <span class="item-body"><span>${esc(x.text)}</span></span>
+          <button class="x" data-act="step-del" data-id="${s.id}" data-i="${k}" aria-label="Remove">✕</button></li>`).join('')}</ul>
+        <form class="add-row" data-form="step" data-id="${s.id}"><input name="t" data-k="sheet-step-${s.id}" placeholder="Add a step…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>` : ''}
         ${isPlanItem(it) ? '' : `<label class="lbl">In list</label>`}${isPlanItem(it) ? '' : `<select class="field" ${a} data-field="list" data-k="it-list-${s.id}">${lists().map((l) => `<option value="${l.id}" ${l.id === it.list ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>`}
         <p class="muted small">${it.by ? `Added by ${esc(nameOf(it.by))} · ` : ''}${new Date(it.createdAt || Date.now()).toLocaleDateString()}</p>
         <button class="btn danger wide" data-act="item-del" data-id="${s.id}">Delete</button>`;
@@ -1288,6 +1362,13 @@ function sheetHTML() {
     }
 
     case 'gacha': return gachaHTML(s, top);
+    case 'menu': {
+      const row = ([id, label, icon]) => (id === 'book' && bookLocked()) || (id === 'coupons' && couponsLocked()) ? ''
+        : `<button class="menu-row ${ui.tab === id ? 'on' : ''}" data-act="menu-go" data-v="${id}">${icon}<span>${label}</span>${id === 'tot' && totPending() ? '<i class="dot"></i>' : ''}</button>`;
+      return top('All <em>pages</em>') + `<nav class="menu-list">${SIDE.map(row).join('')}</nav>
+        <p class="side-group">2027</p><nav class="menu-list">${HUB.map((m) => row([m.page.id, m.page.label, m.page.icon])).join('')}</nav>`;
+    }
+    case 'hub': { const m = HUB.find((x) => x.page.id === s.page); return m?.sheet ? m.sheet(s, hubCtx(), top) : null; }
 
     case 'drawings': return top('Our <em>drawings</em>') + `<div class="draw-grid">${drawings().map((d) => `<figure>
         <img src="${d.img}" alt="">
@@ -1420,6 +1501,7 @@ function render() {
   if (isDecember() && !$('#snow')) document.body.insertAdjacentHTML('afterbegin', `<div id="snow" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 1.7) % 12}s;animation-duration:${9 + (i % 5) * 2}s"></i>`).join('')}</div>`);
   patch($('#app'), appHTML());
   mountPad();
+  { const m = HUB.find((x) => x.page.id === ui.tab); m?.mount?.(hubCtx()); }
   paintMap();
   const dlg = $('#sheet');
   const html = ui.sheet ? sheetHTML() : null;
@@ -1492,6 +1574,8 @@ document.addEventListener('click', (e) => {
   switch (act) {
     case 'tab': setUI({ tab: v, list: null }); window.scrollTo(0, 0); break;
     case 'settings': setUI({ sheet: { type: 'settings' } }); break;
+    case 'menu': setUI({ sheet: { type: 'menu' } }); break;
+    case 'menu-go': setUI({ sheet: null, tab: v, list: null }); window.scrollTo(0, 0); break;
     case 'close': closeSheet(); break;
     case 'iam': localStorage.setItem('us:me', v); setUI({ me: v }); break;
     case 'signout': store.lock(); setUI({ sheet: null }); break;
@@ -1639,6 +1723,8 @@ document.addEventListener('click', (e) => {
     case 'plan-item-del': store.remove('items', id); toast('Deleted'); break;
     case 'todo-clear': itemsOf(PL.todo).filter((x) => x.done).forEach((x) => store.remove('items', x.id)); break;
     case 'idea-move': store.set('items', id, { stage: v, done: v === 'done', doneAt: v === 'done' ? Date.now() : null }); break;
+    case 'board-stage': setUI({ stage: v }); break;
+    case 'idea-stage': store.set('items', id, { stage: v, done: v === 'done' }); break;
     case 'step-toggle': { const p = arrOf('items', id, 'steps'); p[i].done = !p[i].done; store.set('items', id, { steps: p }); break; }
     case 'step-del': { const p = arrOf('items', id, 'steps'); p.splice(i, 1); store.set('items', id, { steps: p }); break; }
     case 'quick-todo': setUI({ sheet: null, tab: 'plan' }); $(`[data-k="add-${PL.todo}"]`)?.focus(); break;
@@ -1754,6 +1840,7 @@ document.addEventListener('click', (e) => {
     case 'page': setUI({ sheet: { type: 'page', id } }); break;
     case 'photo-del': store.set('pages', id, { photo: '' }); break;
     case 'page-del': if (confirm('Tear out this page? This deletes it for both of you.')) { store.remove('pages', id); setUI({ sheet: null, page: Math.max(0, ui.page - 1) }); } break;
+    default: { const c = hubCtx(); HUB.some((m) => m.act?.(act, t, c)); }
   }
 });
 
@@ -1881,6 +1968,41 @@ function save(el) {
   }
 }
 document.addEventListener('change', (e) => { if (e.target.dataset.bind) save(e.target); });
+
+// One-time import of the 2027 planner hub: { v, meta: {docId: fields}, items: [{id, ...}], photos: [{id, name, src}] }.
+// Ids are fixed, so importing again updates entries instead of duplicating them.
+function shrinkDataURL(src, max, quality) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+document.addEventListener('change', async (e) => {
+  const inp = e.target;
+  if (!inp.matches?.('[data-import-hub]') || !inp.files?.[0]) return;
+  let data;
+  try { data = JSON.parse(await inp.files[0].text()); } catch { toast("That file isn't an import file"); return; }
+  inp.value = '';
+  if (!data || data.v !== 1 || typeof data.meta !== 'object') { toast("That file isn't an import file"); return; }
+  if (!confirm('Import your 2027 planner hub? Everything goes into your shared space, so both of you will see it.')) return;
+  toast('Importing…');
+  for (const [id, fields] of Object.entries(data.meta)) if (id.startsWith('h27')) await store.set('meta', id, fields);
+  for (const it of data.items || []) { if (!it.id) continue; const { id, ...rest } = it; await store.set('items', id, { by: ui.me, ...rest }); }
+  let n = 0;
+  for (const p of data.photos || []) {
+    try { await store.set('items', p.id, { list: 'h27:photos', name: p.name, img: await shrinkDataURL(p.src, 900, 0.72), createdAt: Date.now() }); n++; } catch { /* skip a broken photo */ }
+  }
+  await store.set('meta', 'h27', { importedAt: Date.now() });
+  toast(`Imported${n ? ` with ${n} photos` : ''}`);
+});
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (!el.dataset.bind || el.type === 'checkbox' || el.type === 'date' || el.tagName === 'SELECT') return;
@@ -1977,7 +2099,7 @@ document.addEventListener('submit', async (e) => {
   const v = input.value.trim();
   if (!v) return;
   input.value = '';
-  if (kind === 'item') store.set('items', uid(), { list: f.dataset.list, text: v, done: false, by: ui.me, createdAt: Date.now(), ...(f.dataset.list === PL.ideas ? { stage: 'idea' } : {}), ...(f.dataset.list === PL.projects ? { steps: [] } : {}) });
+  if (kind === 'item') store.set('items', uid(), { list: f.dataset.list, text: v, done: false, by: ui.me, createdAt: Date.now(), ...(f.dataset.list === PL.ideas ? { stage: 'spark', steps: [] } : {}), ...(f.dataset.list === PL.projects ? { steps: [] } : {}) });
   if (kind === 'step') { const id = f.dataset.id; store.set('items', id, { steps: [...arrOf('items', id, 'steps'), { id: uid(), text: v, done: false }] }); }
   if (kind === 'chip') { const { pid, field } = f.dataset; store.set('profiles', pid, { [field]: [...arrOf('profiles', pid, field), v] }); }
   if (kind === 'first') { const nid = uid(); store.set('firsts', nid, { title: v, date: '', note: '', emoji: 'star', by: ui.me, createdAt: Date.now() }); setUI({ sheet: { type: 'first', id: nid } }); }

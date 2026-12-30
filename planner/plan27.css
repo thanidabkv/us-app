@@ -1,0 +1,69 @@
+/* plan27 page: 2027 plan (year at a glance, weekly list, quarters, visa notes) */
+.p27 { --p27-c: #173F3D; --p27-c-on: #FFFFFF; --p27-s: #97BFD6; --p27-s-on: #0E2B29; --p27-m: #F4DD7E; --p27-m-on: #43302E; --p27-l: #81D8D0; --p27-l-on: #0F3F3C; }
+.p27 .p27-t-c { background: var(--p27-c); color: var(--p27-c-on); }
+.p27 .p27-t-s { background: var(--p27-s); color: var(--p27-s-on); }
+.p27 .p27-t-m { background: var(--p27-m); color: var(--p27-m-on); }
+.p27 .p27-t-l { background: var(--p27-l); color: var(--p27-l-on); }
+
+/* hero */
+.p27 .p27-hero h2 { margin: 4px 0 6px; font: 400 44px/1 var(--serif); font-style: italic; letter-spacing: -.01em; }
+.p27 .p27-hero p { max-width: 68ch; }
+.p27 .p27-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 16px 0 12px; }
+.p27 .p27-stats b { display: block; font-size: 24px; line-height: 1.1; letter-spacing: -.02em; }
+.p27 .p27-stats span { display: block; font-size: 13px; color: var(--muted); }
+.p27 .p27-hero .bar { background: rgba(255, 255, 255, .55); }
+.p27 .p27-jumps { margin-bottom: 4px; }
+.p27 .p27-jumps .pill { padding: 9px 14px; font-size: 14px; }
+.p27 .p27-note-l { margin: -6px 4px 10px; max-width: 68ch; }
+.p27 .p27-wk-wrap, .p27 .p27-q, .p27 .p27-visa { scroll-margin-top: 16px; }
+.p27 .sec em { font-size: 1.15em; }
+
+/* year at a glance: phone = stacked lanes, laptop = lanes x months grid */
+.p27 .p27-yr { display: none; }
+.p27 .p27-lanes { display: flex; flex-direction: column; gap: 16px; }
+.p27 .p27-lane-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.p27 .p27-dot { flex: 0 0 12px; width: 12px; height: 12px; border-radius: 50%; }
+.p27 .p27-lrow { padding: 8px 0; border-top: 1px solid var(--line); }
+.p27 .p27-lane-h + .p27-lrow { border-top: 0; }
+.p27 .p27-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-bottom: 6px; }
+.p27-strip i { height: 8px; border-radius: 4px; background: rgba(23, 63, 61, .08); }
+.p27-strip i.now { box-shadow: 0 0 0 2px var(--burg); }
+.p27 .p27-lrow-t { display: flex; flex-direction: column; }
+.p27 .p27-lrow-t small { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.p27 .p27-lrow-t span { font-weight: 600; }
+
+/* checklist cards */
+.p27 .p27-card { padding: 16px 16px 8px; }
+.p27 .p27-card-head { display: flex; align-items: center; gap: 8px; }
+.p27 .p27-card-head h3 { flex: 1; margin: 0; font-size: 18px; }
+.p27 .p27-card-head small { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: var(--muted); }
+.p27 .p27-card .bar.thin { margin: 10px 0 0; }
+.p27 .p27-week { border: 2.5px solid var(--burg); }
+.p27 .p27-list { margin: 10px 0 0; }
+.p27 .p27-list .item { align-items: flex-start; }
+.p27 .p27-list .check { margin-top: 1px; }
+.p27 .p27-list .item-body small { white-space: normal; overflow: visible; margin-top: 2px; line-height: 1.35; }
+.p27 .p27-tag { display: inline-block; margin-left: 4px; padding: 1px 8px; font-size: 11px; font-style: normal; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; border-radius: 999px; }
+.p27 .is-done .p27-tag { opacity: .5; }
+.p27 .p27-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+/* visa */
+.p27 .p27-visa-card p { margin: 0 0 10px; max-width: 72ch; }
+.p27 .p27-visa-card p:last-child { margin-bottom: 0; }
+
+@media (min-width: 900px) {
+  .p27 .p27-hero { padding: 26px 28px; }
+  .p27 .p27-hero h2 { font-size: 60px; }
+  .p27 .p27-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .p27 .p27-glance { padding: 18px 20px; overflow-x: auto; }
+  .p27 .p27-lanes { display: none; }
+  .p27 .p27-yr { position: relative; display: grid; grid-template-columns: 84px repeat(12, minmax(0, 1fr)); gap: 6px 4px; align-items: stretch; min-width: 760px; }
+  .p27 .p27-mh { grid-row: 1; padding-bottom: 6px; font-size: 13px; font-weight: 700; text-align: center; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .p27 .p27-mh.now { color: var(--burg); font-weight: 900; }
+  .p27 .p27-ln { grid-column: 1; align-self: center; font-size: 14px; font-weight: 800; }
+  .p27 .p27-sp { z-index: 1; display: flex; align-items: center; min-height: 44px; padding: 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.25; border-radius: 14px; overflow: hidden; }
+  .p27 .p27-nowline { z-index: 0; justify-self: center; width: 2px; margin: -4px 0; background: var(--burg); opacity: .35; border-radius: 2px; }
+  .p27 .p27-wk-wrap .p27-week { max-width: 760px; }
+  .p27 .p27-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
+  .p27 .p27-visa-card { padding: 22px 26px; }
+}

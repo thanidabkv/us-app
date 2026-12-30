@@ -1,0 +1,88 @@
+/* odyssey page */
+.ody { --c: var(--burg); --soft: var(--bg); }
+.ody .ody-l1 { --c: #4f6a8f; --soft: #e3e7ee; }
+.ody .ody-l2 { --c: #86662b; --soft: #f1e9d8; }
+.ody .ody-l3 { --c: #2F5546; --soft: #dce8e1; }
+.ody .ody-l4 { --c: #3D6A58; --soft: #e2ebe4; }
+.ody .ody-l5 { --c: #56707D; --soft: #e2eaee; }
+.ody .ody-l6 { --c: #b0603f; --soft: #f4e4da; }
+.ody .ody-l7 { --c: #3f7480; --soft: #dfecee; }
+.ody .ody-l8 { --c: #6b7a3a; --soft: #eaecda; }
+.ody .ody-l9 { --c: #5d6f86; --soft: #e5e9ee; }
+.ody .ody-l10 { --c: #7c5c2e; --soft: #eee5d8; }
+.ody .ody-l11 { --c: #8a4f7a; --soft: #f0e2eb; }
+.ody .ody-l12 { --c: #a8743a; --soft: #f3e8da; }
+.ody .ody-l13 { --c: #7a2f36; --soft: #efdfdf; }
+
+.ody .ody-head { margin: 0 4px 14px; }
+.ody .ody-head .kicker { margin: 0 0 4px; }
+.ody .ody-head p.small { margin: 0; }
+
+.ody .ody-tabs { margin-bottom: 14px; }
+.ody .ody-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 14px; }
+.ody .ody-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.ody .ody-tab.on { background: var(--c); color: #fff; border-color: transparent; }
+.ody .ody-tab.on .ody-dot { background: #fff; }
+.ody .ody-cmp.on { background: var(--solid); color: var(--on-solid); }
+
+.ody .ody-life { background: var(--soft); border-color: transparent; }
+.ody .ody-life .ody-num { color: var(--c); margin: 0 0 6px; }
+.ody .ody-life h3 { font-size: 24px; letter-spacing: -.02em; margin-bottom: 8px; }
+.ody .ody-pitch { line-height: 1.5; }
+.ody .ody-variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding: 4px; background: var(--paper); border-radius: 999px; width: fit-content; max-width: 100%; }
+.ody .ody-variants button { padding: 9px 14px; font-size: 14px; font-weight: 800; border-radius: 999px; }
+.ody .ody-variants button.on { background: var(--c); color: #fff; }
+
+.ody .ody-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.ody .ody-h h3 { margin: 0; }
+.ody .ody-tl { list-style: none; margin: 0; padding: 0; }
+.ody .ody-yr { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.ody .ody-yr:first-child { border-top: 0; }
+.ody .ody-yr-n { flex: 0 0 auto; padding: 4px 10px; font-size: 13px; font-weight: 800; color: var(--c); background: var(--soft); border-radius: 999px; }
+.ody .ody-yr-body { flex: 1; min-width: 0; }
+.ody .ody-yr-body b { display: block; line-height: 1.3; }
+.ody .ody-yr-body p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.ody .ody-yr .check, .ody .ody-try .check { border-color: var(--c); }
+.ody .ody-yr.is-done .check, .ody .ody-try.is-done .check { background: var(--c); color: #fff; }
+.ody .ody-yr.is-done .ody-yr-body b { text-decoration: line-through; opacity: .55; }
+
+.ody .ody-gauge { display: block; padding: 10px 0; border-top: 1px solid var(--line); }
+.ody .ody-gauge:first-of-type { border-top: 0; padding-top: 0; }
+.ody .ody-gauge-top { display: flex; justify-content: space-between; font-size: 15px; }
+.ody .ody-gauge-top span { font-weight: 800; color: var(--c); }
+.ody .ody-gauge input[type=range] { display: block; width: 100%; margin: 8px 0 4px; accent-color: var(--c); }
+.ody .ody-gauge small { display: block; font-size: 13px; }
+.ody .ody-hint { margin-top: 6px; }
+.ody .ody-qs { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; }
+.ody .ody-qs li + li { margin-top: 8px; }
+.ody .ody-try-row { display: flex; align-items: flex-start; gap: 12px; }
+.ody .ody-try-row p { margin: 2px 0 0; font-size: 15px; line-height: 1.5; }
+.ody .ody-try.is-done .ody-try-row p { opacity: .55; }
+
+/* compare */
+.ody .sec { margin-top: 10px; }
+.ody .ody-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ody .ody-total { display: flex; flex-direction: column; gap: 2px; padding: 14px; background: var(--soft); border-radius: 20px; text-align: left; }
+.ody .ody-total .kicker { color: var(--c); }
+.ody .ody-total b { font-size: 30px; line-height: 1.1; color: var(--c); }
+.ody .ody-total small { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.ody .ody-metrics { display: grid; gap: 18px; margin-bottom: 10px; }
+.ody .ody-metric h4 { margin: 0 0 8px; font-size: 15px; font-weight: 800; }
+.ody .ody-brow { display: grid; grid-template-columns: 104px minmax(0, 1fr) 28px; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 13px; }
+.ody .ody-brow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 600; }
+.ody .ody-brow b { text-align: right; font-size: 13px; }
+.ody .ody-bar { height: 10px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.ody .ody-bar i { display: block; height: 100%; background: var(--c); border-radius: 999px; transition: width .3s; }
+.ody .ody-thread p { line-height: 1.5; }
+.ody .ody-thread .ody-qs { margin-top: 4px; }
+.ody .ody-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.ody .ody-flow .chip { background: var(--soft); color: var(--c); border-color: transparent; font-weight: 700; }
+.ody .ody-reset { margin-top: 6px; }
+
+@media (min-width: 900px) {
+  .ody .ody-head { max-width: 760px; }
+  .ody .ody-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  .ody .ody-totals { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .ody .ody-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; }
+  .ody .ody-threads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+}
