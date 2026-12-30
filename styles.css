@@ -767,10 +767,11 @@ body.snowy #snow { display: block; }
 .draw-card h3 em { font-size: 1.12em; }
 .pad-host { line-height: 0; }
 .pad { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; cursor: crosshair; background: #fff; border: 2px dashed var(--line); border-radius: 20px; }
-.pad-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.pen { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--pen); border: 3px solid var(--paper); box-shadow: 0 0 0 2px var(--line); }
+.pad-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.pen { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: var(--pen); border: 3px solid var(--paper); box-shadow: 0 0 0 2px var(--line); }
 .pen.on { box-shadow: 0 0 0 3px var(--burg); }
-.pad-btn { padding: 9px 14px; font-size: 15px; }
+.pad-btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; font-size: 15px; line-height: 1; }
+.pad-btn.ghost { border-width: 1.5px; }
 .pad-btn.ghost { margin-left: auto; }
 .draw-got { display: block; width: 100%; margin-bottom: 12px; }
 .draw-got img { width: 100%; border-radius: 18px; border: 1px solid var(--line); }
