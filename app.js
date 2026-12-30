@@ -396,6 +396,8 @@ function viewHome() {
     <h3 class="sec">This <em>week</em></h3>
     ${weekCard()}
 
+    ${drawCard()}
+
     ${teasers.length ? `<h3 class="sec">Coming <em>soon</em></h3>${teasers.map(teaserCard).join('')}` : ''}
 
     <div class="duo">
@@ -648,6 +650,69 @@ function monthFolders(pg) {
       <span class="month">${esc(label)}</span>
     </button>`;
   }).join('');
+}
+
+// ── Draw for each other ────────────────────────────────────
+// Drawings are saved as `items` in the 'us:drawings' list (no list doc, so the Lists tab ignores them).
+const DRAW = 'us:drawings';
+const PENS = [['ink', '#173F3D'], ['teal', '#3FA69C'], ['coral', '#D9695B'], ['sun', '#E8BE3C']];
+const PAD_W = 600, PAD_H = 450;
+const drawings = () => itemsOf(DRAW).slice().reverse(); // newest first
+let pad = null, padDirty = false;
+function getPad() {
+  if (pad) return pad;
+  pad = document.createElement('canvas');
+  pad.width = PAD_W; pad.height = PAD_H;
+  pad.className = 'pad';
+  pad.setAttribute('aria-label', 'Drawing pad');
+  clearPad();
+  let last = null;
+  const at = (e) => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * (PAD_W / r.width), (e.clientY - r.top) * (PAD_H / r.height)]; };
+  const ctx = pad.getContext('2d');
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); pad.setPointerCapture(e.pointerId); last = at(e);
+    ctx.fillStyle = (PENS.find((x) => x[0] === (ui.pen || 'ink')) || PENS[0])[1];
+    ctx.beginPath(); ctx.arc(last[0], last[1], 3, 0, Math.PI * 2); ctx.fill();
+    padDirty = true;
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (!last) return;
+    const p = at(e);
+    ctx.strokeStyle = (PENS.find((x) => x[0] === (ui.pen || 'ink')) || PENS[0])[1];
+    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    last = p;
+  });
+  const end = () => { last = null; };
+  pad.addEventListener('pointerup', end);
+  pad.addEventListener('pointercancel', end);
+  return pad;
+}
+function clearPad() {
+  const ctx = pad.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, PAD_W, PAD_H);
+  padDirty = false;
+}
+// The pad lives outside the render cycle so a re-render never wipes a half-finished drawing.
+function mountPad() {
+  const host = $('.pad-host');
+  if (host && !host.contains(getPad())) host.appendChild(getPad());
+}
+
+function drawCard() {
+  const them = other(ui.me);
+  const got = drawings().find((d) => d.by === them);
+  return `<section class="card draw-card">
+    <h3>Draw for <em>each other</em></h3>
+    ${got ? `<button class="draw-got" data-act="drawings"><small>From ${esc(nameOf(them))} · ${ago(got.createdAt)}${!got.seen ? ' · new' : ''}</small><img src="${got.img}" alt="Drawing from ${esc(nameOf(them))}"></button>` : ''}
+    <div class="pad-host" data-static data-k="pad-host"></div>
+    <div class="pad-tools">
+      ${PENS.map(([id, c]) => `<button class="pen ${(ui.pen || 'ink') === id ? 'on' : ''}" style="--pen:${c}" data-act="pen" data-v="${id}" aria-label="${id} pen"></button>`).join('')}
+      <button class="btn ghost pad-btn" data-act="pad-clear">Clear</button>
+      <button class="btn pad-btn" data-act="pad-send">Send drawing</button>
+    </div>
+    ${drawings().length ? `<button class="link small" data-act="drawings">All drawings (${drawings().length})</button>` : ''}
+  </section>`;
 }
 
 // ── Planner: to-do, week, projects, ideas, year goals ──────
@@ -1224,6 +1289,11 @@ function sheetHTML() {
 
     case 'gacha': return gachaHTML(s, top);
 
+    case 'drawings': return top('Our <em>drawings</em>') + `<div class="draw-grid">${drawings().map((d) => `<figure>
+        <img src="${d.img}" alt="">
+        <figcaption>${esc(nameOf(d.by))} · ${new Date(d.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${d.by === ui.me ? ` <button class="x" data-act="draw-del" data-id="${d.id}" aria-label="Delete">✕</button>` : ''}</figcaption>
+      </figure>`).join('') || '<p class="muted center">No drawings yet</p>'}</div>`;
+
     case 'visit': {
       const v = D().meta.visit || {};
       return top('Next time we <em>see each other</em>') + `
@@ -1349,6 +1419,7 @@ function render() {
   document.body.classList.toggle('snowy', isDecember());
   if (isDecember() && !$('#snow')) document.body.insertAdjacentHTML('afterbegin', `<div id="snow" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 1.7) % 12}s;animation-duration:${9 + (i % 5) * 2}s"></i>`).join('')}</div>`);
   patch($('#app'), appHTML());
+  mountPad();
   paintMap();
   const dlg = $('#sheet');
   const html = ui.sheet ? sheetHTML() : null;
@@ -1572,6 +1643,21 @@ document.addEventListener('click', (e) => {
     case 'step-del': { const p = arrOf('items', id, 'steps'); p.splice(i, 1); store.set('items', id, { steps: p }); break; }
     case 'quick-todo': setUI({ sheet: null, tab: 'plan' }); $(`[data-k="add-${PL.todo}"]`)?.focus(); break;
 
+    case 'pen': setUI({ pen: v }); break;
+    case 'pad-clear': if (pad) clearPad(); break;
+    case 'pad-send': {
+      if (!pad || !padDirty) { toast('Draw something first'); break; }
+      store.set('items', uid(), { list: DRAW, img: pad.toDataURL('image/jpeg', 0.82), by: ui.me, to: other(ui.me), seen: false, done: false, text: 'Drawing', createdAt: Date.now() });
+      clearPad();
+      toast(`Sent to ${nameOf(other(ui.me))}`);
+      break;
+    }
+    case 'drawings': {
+      drawings().filter((d) => d.to === ui.me && !d.seen).forEach((d) => store.set('items', d.id, { seen: true }));
+      setUI({ sheet: { type: 'drawings' } });
+      break;
+    }
+    case 'draw-del': if (confirm('Delete this drawing?')) store.remove('items', id); break;
     case 'turn': turn(+v); break;
     case 'quick': setUI({ sheet: { type: 'quick' } }); break;
     case 'quick-list':

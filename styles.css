@@ -762,3 +762,22 @@ body.snowy #snow { display: block; }
   .wd-ev > span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wd-ev .st { flex: 0 0 18px; width: 18px; height: 18px; }
 }
+
+/* ── draw for each other ─────────────────── */
+.draw-card h3 em { font-size: 1.12em; }
+.pad-host { line-height: 0; }
+.pad { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; cursor: crosshair; background: #fff; border: 2px dashed var(--line); border-radius: 20px; }
+.pad-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.pen { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--pen); border: 3px solid var(--paper); box-shadow: 0 0 0 2px var(--line); }
+.pen.on { box-shadow: 0 0 0 3px var(--burg); }
+.pad-btn { padding: 9px 14px; font-size: 15px; }
+.pad-btn.ghost { margin-left: auto; }
+.draw-got { display: block; width: 100%; margin-bottom: 12px; }
+.draw-got img { width: 100%; border-radius: 18px; border: 1px solid var(--line); }
+.draw-got small { display: block; margin-bottom: 6px; color: var(--muted); font-weight: 600; }
+.draw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.draw-grid figure { margin: 0; }
+.draw-grid img { width: 100%; border-radius: 16px; border: 1px solid var(--line); }
+.draw-grid figcaption { display: flex; justify-content: space-between; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.draw-card { container-type: inline-size; }
+@container (max-width: 420px) { .pad-btn:not(.ghost) { flex: 1 0 100%; } }
