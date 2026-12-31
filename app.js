@@ -166,7 +166,7 @@ const theirs = (i) => ownerOf(i) === other(ui.me);
 const planOf = (lid) => itemsOf(lid).filter((i) => ui.showTheirs || !theirs(i));
 const hubTheirs = () => D().meta.h27?.owner === other(ui.me) && !ui.showTheirs;
 function theirsButton() {
-  const n = PLAN_LISTS.flatMap(itemsOf).filter((i) => theirs(i) && !i.done && !['done', 'shelf'].includes(i.stage)).length;
+  const n = PLAN_LISTS.filter((l) => l !== PL.projects).flatMap(itemsOf).filter((i) => theirs(i) && !i.done && !['done', 'shelf'].includes(i.stage)).length;
   if (!n && !ui.showTheirs) return '';
   const who = esc(nameOf(other(ui.me)));
   return `<button class="pill theirs-btn ${ui.showTheirs ? 'dark' : ''}" data-act="show-theirs" aria-pressed="${!!ui.showTheirs}">${ui.showTheirs ? `Hide ${who}'s plans` : `See ${who}'s plans (${n})`}</button>`;
@@ -1015,10 +1015,30 @@ function projectTile(p) {
   const pct = m ? n / m : 0, r = 30, c = 2 * Math.PI * r;
   const letter = esc((String(p.text || '?').replace(/^[^A-Za-z0-9\u0E00-\u0E7F]+/, '')[0] || '?').toUpperCase());
   return `<button class="proj-tile ${m && n === m ? 'is-done' : ''}" data-act="proj-open" data-id="${p.id}">
-    <span class="proj-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="ring-bg"/><circle cx="36" cy="36" r="${r}" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/></svg><b>${letter}</b></span>
+    <span class="proj-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="ring-bg"/><circle cx="36" cy="36" r="${r}" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/></svg>${p.cover ? `<img class="proj-cover" src="${p.cover}" alt="">` : `<b>${letter}</b>`}</span>
     <span class="proj-name">${esc(p.text)}</span>
     <small>${m ? `${n} of ${m}` : 'No steps yet'}</small>
   </button>`;
+}
+// A project cover: a photo or a drawing from the same pad as Home, shown inside the tile's ring.
+function coverCard(p) {
+  const drawing = ui.coverDraw === p.id;
+  return `<section class="card cover-card">
+    <div class="cover-row">
+      <span class="cover-pic">${p.cover ? `<img src="${p.cover}" alt="Project cover">` : '<small>No cover</small>'}</span>
+      <div class="cover-btns">
+        <label class="btn ghost pad-btn">Add photo<input type="file" accept="image/*" data-proj-cover="${p.id}" hidden></label>
+        <button class="btn ghost pad-btn" data-act="cover-draw" data-id="${drawing ? '' : p.id}">${drawing ? 'Cancel' : 'Draw it'}</button>
+        ${p.cover ? `<button class="link small" data-act="cover-del" data-id="${p.id}">Remove</button>` : ''}
+      </div>
+    </div>
+    ${drawing ? `<div class="pad-host" data-static data-k="pad-host"></div>
+    <div class="pad-tools">
+      ${PENS.map(([id, c]) => `<button class="pen ${(ui.pen || 'ink') === id ? 'on' : ''}" style="--pen:${c}" data-act="pen" data-v="${id}" aria-label="${id} pen"></button>`).join('')}
+      <button class="btn ghost pad-btn" data-act="pad-clear">Clear</button>
+      <button class="btn pad-btn" data-act="cover-save" data-id="${p.id}">Use drawing</button>
+    </div>` : ''}
+  </section>`;
 }
 function projectCard(p) {
   const steps = p.steps || [];
@@ -1076,7 +1096,8 @@ function goalsCard() {
 
 const PLAN_SECS = [['today', 'Today'], ['projects', 'Projects'], ['ideas', 'Ideas'], ['goals', 'Goals']];
 function viewPlan() {
-  const projects = [...planOf(PL.projects), ...planOf(PL.ideas).filter((i) => stageOf(i) === 'doing' && (i.steps || []).length)];
+  // Projects are always shown to both of them, whoever owns them.
+  const projects = [...itemsOf(PL.projects), ...itemsOf(PL.ideas).filter((i) => stageOf(i) === 'doing' && (i.steps || []).length)];
   const sec = PLAN_SECS.some(([v]) => v === ui.planSec) ? ui.planSec : 'today';
   const count = {
     today: todayTodos().open.length,
@@ -1091,7 +1112,7 @@ function viewPlan() {
     projects: () => {
       const open = projects.find((p) => p.id === ui.project);
       if (open) return `<button class="link small proj-back" data-act="proj-open" data-id="">${I.left} All projects</button>
-        <div class="plan-cards one">${projectCard(open)}</div>`;
+        <div class="plan-cards one">${coverCard(open)}${projectCard(open)}</div>`;
       return `<p class="muted small">Your projects, plus ideas marked Doing that have steps. Tap one to see its steps.</p>
       <div class="proj-tiles">${projects.map(projectTile).join('')}</div>`
       + `<form class="add-row" data-form="item" data-list="${PL.projects}"><input name="t" data-k="add-${PL.projects}" placeholder="New project: trip, move, gift…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>`;
@@ -1537,7 +1558,7 @@ function sheetHTML() {
       return top('Edit') + `
         <label class="lbl">What</label><input class="field" ${a} data-field="text" data-k="it-text-${s.id}" value="${esc(it.text)}">
         <label class="lbl">Notes</label><textarea class="field" ${a} data-field="note" data-k="it-note-${s.id}" placeholder="Address, link, price, why…">${esc(it.note)}</textarea>
-        ${PLAN_LISTS.includes(it.list) ? `<label class="lbl">Who sees it</label>
+        ${PLAN_LISTS.includes(it.list) && it.list !== PL.projects ? `<label class="lbl">Who sees it</label>
         <div class="seg">${[[ownerOf(it) === 'both' ? ui.me : ownerOf(it), `Just ${esc(nameOf(ownerOf(it) === 'both' ? ui.me : ownerOf(it)))}`], ['both', 'Both of us']].map(([v, l]) => `<button class="${(ownerOf(it) === 'both') === (v === 'both') ? 'on' : ''}" data-act="set-owner" data-id="${s.id}" data-v="${v}">${l}</button>`).join('')}</div>` : ''}
         ${it.list === 'dates' ? `
         <label class="lbl">Budget</label>
@@ -1835,7 +1856,7 @@ document.addEventListener('click', (e) => {
     case 'tab': setUI({ tab: v, list: null }); window.scrollTo(0, 0); break;
     case 'settings': setUI({ sheet: { type: 'settings' } }); break;
     case 'show-theirs': setUI({ showTheirs: !ui.showTheirs }); break;
-    case 'proj-open': setUI({ project: id || null }); scrollTo(0, 0); break;
+    case 'proj-open': setUI({ coverDraw: null, project: id || null }); scrollTo(0, 0); break;
     case 'set-owner': store.set('items', id, { owner: v }); break;
     case 'post-open': setUI({ sheet: { type: 'post', id } }); break;
     case 'post-copy': { const x = myPosts().find((p) => p.id === id); if (x?.caption) copyText(x.caption).then((ok) => toast(ok ? 'Caption copied' : "Couldn't copy")); break; }
@@ -2035,6 +2056,15 @@ document.addEventListener('click', (e) => {
       store.set('items', uid(), { list: DRAW, img: pad.toDataURL('image/jpeg', 0.82), by: ui.me, to: other(ui.me), seen: false, done: false, text: 'Drawing', createdAt: Date.now() });
       clearPad();
       toast(`Sent to ${nameOf(other(ui.me))}`);
+      break;
+    }
+    case 'cover-draw': setUI({ coverDraw: id || null }); break;
+    case 'cover-del': store.set('items', id, { cover: '' }); break;
+    case 'cover-save': {
+      if (!pad || !padDirty) { toast('Draw something first'); break; }
+      shrinkDataURL(pad.toDataURL('image/png'), 320, 0.85).then((cover) => {
+        store.set('items', id, { cover }); clearPad(); setUI({ coverDraw: null }); toast('Cover saved');
+      });
       break;
     }
     case 'drawings': {
@@ -2334,6 +2364,15 @@ document.addEventListener('change', async (e) => {
   try { await store.set('meta', 'posting', { owner: ui.me, json: JSON.stringify(clean), importedAt: Date.now() }); }
   catch (err) { toast(`Import stopped: ${err.message || err}`); return; }
   toast(`Imported ${clean.posts.length} posts`);
+});
+
+// Project covers: small photos, since they show at tile size.
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  if (!el.dataset?.projCover || !el.files?.[0]) return;
+  try { store.set('items', el.dataset.projCover, { cover: await shrinkImage(el.files[0], 320, 0.75) }); toast('Cover saved'); }
+  catch { toast("Couldn't read that photo"); }
+  el.value = '';
 });
 
 // Photos: shrink on the phone so they fit the free database plan.

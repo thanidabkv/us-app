@@ -944,3 +944,13 @@ dialog#sheet.closing::backdrop { animation: fade-out .19s ease-in forwards; }
 .proj-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .proj-back svg { width: 16px; height: 16px; }
 .plan-cards.one { grid-template-columns: minmax(0, 1fr); }
+
+/* Project covers */
+.proj-cover { width: 66px; height: 66px; border-radius: 50%; object-fit: cover; background: #fff; }
+.cover-card { display: grid; gap: 10px; }
+.cover-row { display: flex; align-items: center; gap: 14px; }
+.cover-pic { flex: none; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); }
+.cover-pic img { width: 100%; height: 100%; object-fit: cover; }
+.cover-pic small { color: var(--muted); font-weight: 700; }
+.cover-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cover-btns label { cursor: pointer; }
