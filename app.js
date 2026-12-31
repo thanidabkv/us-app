@@ -158,6 +158,19 @@ const nameOf = (id) => profile(id).name || (id === 'p1' ? 'Person 1' : 'Person 2
 const other = (id) => (id === 'p1' ? 'p2' : 'p1');
 const lists = () => entries('lists').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 const itemsOf = (lid) => entries('items').filter((i) => i.list === lid).sort(sortBy('createdAt'));
+// Plan items belong to one person ('p1' / 'p2') or to 'both'. On the other phone they stay hidden
+// until that person taps "See …'s plans" (ui.showTheirs, this visit only).
+const PLAN_LISTS = ['plan:todo', 'plan:projects', 'plan:ideas', 'plan:goals-2027'];
+const ownerOf = (i) => i.owner || i.by || 'both';
+const theirs = (i) => ownerOf(i) === other(ui.me);
+const planOf = (lid) => itemsOf(lid).filter((i) => ui.showTheirs || !theirs(i));
+const hubTheirs = () => D().meta.h27?.owner === other(ui.me) && !ui.showTheirs;
+function theirsButton() {
+  const n = PLAN_LISTS.flatMap(itemsOf).filter((i) => theirs(i) && !i.done && !['done', 'shelf'].includes(i.stage)).length;
+  if (!n && !ui.showTheirs) return '';
+  const who = esc(nameOf(other(ui.me)));
+  return `<button class="pill theirs-btn ${ui.showTheirs ? 'dark' : ''}" data-act="show-theirs" aria-pressed="${!!ui.showTheirs}">${ui.showTheirs ? `Hide ${who}'s plans` : `See ${who}'s plans (${n})`}</button>`;
+}
 const pages = () => entries('pages').sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt ?? 0) - (b.createdAt ?? 0));
 
 // ── dates ───────────────────────────────────────────────────
@@ -791,7 +804,7 @@ const lowOn = () => D().meta['plan-day']?.low === iso(today());
 // Open to-dos split into today's list (timed first, by time), the ones low battery holds back, and later days.
 function todayTodos() {
   const t = iso(today()), low = lowOn(), open = [], rest = [], later = [];
-  itemsOf(PL.todo).forEach((i) => {
+  planOf(PL.todo).forEach((i) => {
     if (i.done) return;
     if (i.day && i.day > t) later.push(i);
     else if (low && !i.short && !mustToday(i)) rest.push(i);
@@ -815,6 +828,7 @@ function oversleptPlan(min) {
 
 // This week's items from the 2027 plan page, ticked through that page's own action.
 function weekPlanRows() {
+  if (hubTheirs()) return '';
   const its = P27.todayItems?.(hubCtx()) || [];
   if (!its.length) return '';
   return `<p class="kicker today-sub">2027 plan · this week</p><ul class="items mini">${its.map((x) => `<li class="item ${x.done ? 'is-done' : ''}">
@@ -832,12 +846,13 @@ function scheduleRows() {
 function todayCard(max) {
   const t = today();
   const { open, rest, later } = todayTodos(), low = lowOn();
-  const done = itemsOf(PL.todo).filter((i) => i.done);
+  const done = planOf(PL.todo).filter((i) => i.done);
   const shown = max ? open.slice(0, max) : open;
   const undo = ui.undo?.day === iso(t);
   return `<section class="card today">
     <small class="kicker">${t.toLocaleDateString(undefined, { weekday: 'long' })}</small>
     <h3>${t.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</h3>
+    ${max ? theirsButton() : ''}
     <p class="muted small">${open.length ? `${open.length} thing${open.length > 1 ? 's' : ''} to do together` : 'Nothing on the to-do list'}</p>
     <div class="day-modes">
       <button class="pill ${low ? 'dark' : ''}" data-act="low-battery" aria-pressed="${low}">Low battery</button>
@@ -994,6 +1009,17 @@ function weekCard() {
   </section>`;
 }
 
+// Projects: a grid of tiles first (progress ring + name); tap one to see its steps.
+function projectTile(p) {
+  const steps = p.steps || [], n = steps.filter((x) => x.done).length, m = steps.length;
+  const pct = m ? n / m : 0, r = 30, c = 2 * Math.PI * r;
+  const letter = esc((String(p.text || '?').replace(/^[^A-Za-z0-9\u0E00-\u0E7F]+/, '')[0] || '?').toUpperCase());
+  return `<button class="proj-tile ${m && n === m ? 'is-done' : ''}" data-act="proj-open" data-id="${p.id}">
+    <span class="proj-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="ring-bg"/><circle cx="36" cy="36" r="${r}" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/></svg><b>${letter}</b></span>
+    <span class="proj-name">${esc(p.text)}</span>
+    <small>${m ? `${n} of ${m}` : 'No steps yet'}</small>
+  </button>`;
+}
 function projectCard(p) {
   const steps = p.steps || [];
   const n = steps.filter((x) => x.done).length, m = steps.length;
@@ -1022,7 +1048,7 @@ function ideaCard(i, k) {
 }
 
 function ideaBoard() {
-  const its = itemsOf(PL.ideas);
+  const its = planOf(PL.ideas);
   const shelf = its.filter((i) => stageOf(i) === 'shelf');
   const cur = ui.stage || 'spark';
   return `<div class="board-tabs">${STAGES.slice(0, 4).map(([sv, label]) => `<button class="pill ${cur === sv ? 'dark' : ''}" data-act="board-stage" data-v="${sv}">${label} <small>${its.filter((i) => stageOf(i) === sv).length}</small></button>`).join('')}</div>
@@ -1039,7 +1065,7 @@ function ideaBoard() {
 }
 
 function goalsCard() {
-  const its = itemsOf(PL.goals), n = its.filter((i) => i.done).length;
+  const its = planOf(PL.goals), n = its.filter((i) => i.done).length;
   return `<section class="card goals">
     <div class="proj-head"><span class="grow"><small class="kicker">For the two of us</small><b>2027 goals</b></span><span class="proj-count">${n} of ${its.length}</span></div>
     ${its.length ? `<div class="bar"><i style="width:${(n / its.length) * 100}%"></i></div>` : ''}
@@ -1050,25 +1076,31 @@ function goalsCard() {
 
 const PLAN_SECS = [['today', 'Today'], ['projects', 'Projects'], ['ideas', 'Ideas'], ['goals', 'Goals']];
 function viewPlan() {
-  const projects = [...itemsOf(PL.projects), ...itemsOf(PL.ideas).filter((i) => stageOf(i) === 'doing' && (i.steps || []).length)];
+  const projects = [...planOf(PL.projects), ...planOf(PL.ideas).filter((i) => stageOf(i) === 'doing' && (i.steps || []).length)];
   const sec = PLAN_SECS.some(([v]) => v === ui.planSec) ? ui.planSec : 'today';
   const count = {
     today: todayTodos().open.length,
     projects: projects.length,
-    ideas: itemsOf(PL.ideas).filter((i) => !['done', 'shelf'].includes(stageOf(i))).length,
-    goals: itemsOf(PL.goals).filter((i) => !i.done).length,
+    ideas: planOf(PL.ideas).filter((i) => !['done', 'shelf'].includes(stageOf(i))).length,
+    goals: planOf(PL.goals).filter((i) => !i.done).length,
   };
   const body = {
     today: () => `<div class="plan-today">
       <div class="plan-week">${weekCard()}</div>
       <div>${todayCard(0)}${postCard()}</div></div>`,
-    projects: () => `<p class="muted small">Your projects, plus ideas marked Doing that have steps.</p>
-      <div class="plan-cards">${projects.map(projectCard).join('')}</div>
-      <form class="add-row" data-form="item" data-list="${PL.projects}"><input name="t" data-k="add-${PL.projects}" placeholder="New project: trip, move, gift…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>`,
+    projects: () => {
+      const open = projects.find((p) => p.id === ui.project);
+      if (open) return `<button class="link small proj-back" data-act="proj-open" data-id="">${I.left} All projects</button>
+        <div class="plan-cards one">${projectCard(open)}</div>`;
+      return `<p class="muted small">Your projects, plus ideas marked Doing that have steps. Tap one to see its steps.</p>
+      <div class="proj-tiles">${projects.map(projectTile).join('')}</div>`
+      + `<form class="add-row" data-form="item" data-list="${PL.projects}"><input name="t" data-k="add-${PL.projects}" placeholder="New project: trip, move, gift…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>`;
+    },
     ideas: () => ideaBoard(),
     goals: () => goalsCard(),
   }[sec]();
   return `<div class="hub-tiles">${HUB.map((m) => `<button class="hub-tile" data-act="tab" data-v="${m.page.id}">${m.page.icon}<span>${m.page.label}</span></button>`).join('')}</div>
+  ${theirsButton()}
   <div class="seg plan-seg" role="tablist">${PLAN_SECS.map(([v, label]) => `<button class="${sec === v ? 'on' : ''}" role="tab" aria-selected="${sec === v}" data-act="plan-sec" data-v="${v}">${label}${count[v] ? ` <small>${count[v]}</small>` : ''}</button>`).join('')}</div>
   <div class="plan-sec" data-k="plan-sec-${sec}">${body}</div>
   <button class="btn ghost wide" data-act="tab" data-v="lists">${st('folder')} All our lists</button>`;
@@ -1505,6 +1537,8 @@ function sheetHTML() {
       return top('Edit') + `
         <label class="lbl">What</label><input class="field" ${a} data-field="text" data-k="it-text-${s.id}" value="${esc(it.text)}">
         <label class="lbl">Notes</label><textarea class="field" ${a} data-field="note" data-k="it-note-${s.id}" placeholder="Address, link, price, why…">${esc(it.note)}</textarea>
+        ${PLAN_LISTS.includes(it.list) ? `<label class="lbl">Who sees it</label>
+        <div class="seg">${[[ownerOf(it) === 'both' ? ui.me : ownerOf(it), `Just ${esc(nameOf(ownerOf(it) === 'both' ? ui.me : ownerOf(it)))}`], ['both', 'Both of us']].map(([v, l]) => `<button class="${(ownerOf(it) === 'both') === (v === 'both') ? 'on' : ''}" data-act="set-owner" data-id="${s.id}" data-v="${v}">${l}</button>`).join('')}</div>` : ''}
         ${it.list === 'dates' ? `
         <label class="lbl">Budget</label>
         <div class="chip-row in-sheet">${COSTS.map(([v, l]) => `<button class="pill ${it.cost === v ? 'dark' : ''}" data-act="set-cost" data-id="${s.id}" data-v="${v}">${l}</button>`).join('')}</div>
@@ -1800,6 +1834,9 @@ document.addEventListener('click', (e) => {
   switch (act) {
     case 'tab': setUI({ tab: v, list: null }); window.scrollTo(0, 0); break;
     case 'settings': setUI({ sheet: { type: 'settings' } }); break;
+    case 'show-theirs': setUI({ showTheirs: !ui.showTheirs }); break;
+    case 'proj-open': setUI({ project: id || null }); scrollTo(0, 0); break;
+    case 'set-owner': store.set('items', id, { owner: v }); break;
     case 'post-open': setUI({ sheet: { type: 'post', id } }); break;
     case 'post-copy': { const x = myPosts().find((p) => p.id === id); if (x?.caption) copyText(x.caption).then((ok) => toast(ok ? 'Caption copied' : "Couldn't copy")); break; }
     case 'cal-refresh': loadCal(true); render(); break;
@@ -1982,7 +2019,7 @@ document.addEventListener('click', (e) => {
       setUI({ undo: null });
       break;
     }
-    case 'todo-clear': itemsOf(PL.todo).filter((x) => x.done).forEach((x) => store.remove('items', x.id)); break;
+    case 'todo-clear': planOf(PL.todo).filter((x) => x.done).forEach((x) => store.remove('items', x.id)); break;
     case 'idea-move': store.set('items', id, { stage: v, done: v === 'done', doneAt: v === 'done' ? Date.now() : null }); break;
     case 'board-stage': setUI({ stage: v }); break;
     case 'plan-sec': localStorage.setItem('us:planSec', v); setUI({ planSec: v }); scrollTo(0, 0); break;
@@ -2388,7 +2425,7 @@ document.addEventListener('submit', async (e) => {
   const v = input.value.trim();
   if (!v) return;
   input.value = '';
-  if (kind === 'item') store.set('items', uid(), { list: f.dataset.list, text: v, done: false, by: ui.me, createdAt: Date.now(), ...(f.dataset.list === PL.ideas ? { stage: 'spark', steps: [] } : {}), ...(f.dataset.list === PL.projects ? { steps: [] } : {}) });
+  if (kind === 'item') store.set('items', uid(), { list: f.dataset.list, text: v, done: false, by: ui.me, createdAt: Date.now(), ...(PLAN_LISTS.includes(f.dataset.list) ? { owner: ui.me } : {}), ...(f.dataset.list === PL.ideas ? { stage: 'spark', steps: [] } : {}), ...(f.dataset.list === PL.projects ? { steps: [] } : {}) });
   if (kind === 'step') { const id = f.dataset.id; store.set('items', id, { steps: [...arrOf('items', id, 'steps'), { id: uid(), text: v, done: false }] }); }
   if (kind === 'chip') { const { pid, field } = f.dataset; store.set('profiles', pid, { [field]: [...arrOf('profiles', pid, field), v] }); }
   if (kind === 'first') { const nid = uid(); store.set('firsts', nid, { title: v, date: '', note: '', emoji: 'star', by: ui.me, createdAt: Date.now() }); setUI({ sheet: { type: 'first', id: nid } }); }
@@ -2433,6 +2470,14 @@ function notices() {
 }
 // Adds the Christmas countdown and festive date ideas once (both phones check, the first one writes).
 let xmasBusy = false;
+// One-time fix (Dec 2026): plan items added before owners existed were Lumi's (p1), but imports made
+// from LuLu's phone tagged them 'by: p2'. Side hustle items are for both. The 2027 hub is Lumi's.
+function setPlanOwners() {
+  if (D().meta.app?.planOwners) return;
+  store.set('meta', 'app', { planOwners: true });
+  PLAN_LISTS.flatMap(itemsOf).forEach((i) => { if (!i.owner) store.set('items', i.id, { owner: i.id.startsWith('hustle-') ? 'both' : 'p1' }); });
+  if (D().meta.h27 && !D().meta.h27.owner) store.set('meta', 'h27', { owner: 'p1' });
+}
 function ensureChristmas() {
   if (xmasBusy) return;
   xmasBusy = true;
@@ -2463,7 +2508,7 @@ function unlockOutfits() {
 }
 store.on(() => {
   if (store.ready && !store.error && !seeded && !D().meta.app) { seeded = true; seed(); }
-  if (store.ready && !store.error) { resetPetOnce(); ensureChristmas(); unlockOutfits(); notices(); loadCal(); }
+  if (store.ready && !store.error) { resetPetOnce(); ensureChristmas(); setPlanOwners(); unlockOutfits(); notices(); loadCal(); }
   render();
 });
 render();

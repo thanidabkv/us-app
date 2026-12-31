@@ -923,3 +923,24 @@ dialog#sheet.closing::backdrop { animation: fade-out .19s ease-in forwards; }
 .post-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 10px; padding: 12px 14px; background: var(--bg); border-radius: 16px; }
 .post-hooks { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .wd-ev.post { background: var(--latte); }
+
+/* "See …'s plans" button (plan items of the other person stay hidden until tapped) */
+.theirs-btn { margin: 0 0 12px; }
+.card.today .theirs-btn { margin: 6px 0 4px; }
+
+/* Project tiles: one big ring per project, tap to open */
+.proj-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.proj-tile { display: grid; justify-items: center; gap: 6px; padding: 18px 12px 14px; text-align: center; background: var(--paper); border: 1px solid var(--line); border-radius: 26px; transition: transform .18s var(--spring, ease); }
+.proj-tile:active { transform: scale(.96); }
+.proj-ring { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+.proj-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.proj-ring circle { fill: none; stroke-width: 7; }
+.proj-ring .ring-bg { stroke: var(--line); }
+.proj-ring .ring-fg { stroke: var(--solid); stroke-linecap: round; transition: stroke-dashoffset .5s; }
+.proj-ring b { font: 800 30px/1 var(--sans); }
+.proj-name { font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.proj-tile small { color: var(--muted); font-weight: 700; }
+.proj-tile.is-done .ring-fg { stroke: var(--blue-2); }
+.proj-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.proj-back svg { width: 16px; height: 16px; }
+.plan-cards.one { grid-template-columns: minmax(0, 1fr); }
