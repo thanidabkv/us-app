@@ -760,12 +760,54 @@ const stageOf = (i) => (!i.stage || i.stage === 'idea' ? 'spark' : i.stage);
 const isPlanItem = (it) => String(it?.list || '').startsWith('plan:');
 const iso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
-function planRow(i) {
+function planRow(i, opt = {}) {
+  const t = iso(today()), short = opt.low && i.short && !mustToday(i);
+  const sub = [
+    i.due && !i.done ? (i.due < t ? 'Overdue' : i.due === t ? 'Due today' : `Due ${fmt(parse(i.due))}`) : '',
+    opt.later && i.day ? fmt(parse(i.day)) : '',
+    short ? `Short version of: ${i.text}` : '',
+    i.note || '',
+  ].filter(Boolean).join(' · ');
   return `<li class="item ${i.done ? 'is-done' : ''}">
     <button class="check" data-act="toggle" data-id="${i.id}" aria-label="Done">${i.done ? '✓' : ''}</button>
-    <button class="item-body" data-act="item" data-id="${i.id}"><span>${esc(i.text)}</span>${i.note ? `<small>${esc(i.note)}</small>` : ''}</button>
+    <button class="item-body" data-act="item" data-id="${i.id}"><span>${toMin(i.at) != null ? `<i class="todo-at">${esc(showHM(i.at))}</i>` : ''}${esc(short ? i.short : i.text)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>
     ${i.by ? `<span class="dot ${i.by}" title="Added by ${esc(nameOf(i.by))}"></span>` : ''}
     <button class="x" data-act="plan-item-del" data-id="${i.id}" aria-label="Delete">✕</button></li>`;
+}
+
+// Day modes for the to-do list. A to-do may carry `at` (HH:MM), `due` (deadline date), `day`
+// (the date it is planned for; empty means any day) and `short` (a smaller version for low-energy days).
+// Low battery is a date in meta `plan-day`, so it switches itself off at midnight.
+const DAY_END = 23 * 60; // overslept: anything pushed past 11 pm moves to tomorrow
+const toMin = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const toHM = (n) => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`;
+const showHM = (s) => { const d = new Date(); d.setHours(0, toMin(s), 0, 0); return hm(d); };
+const mustToday = (i) => !!i.due && i.due <= iso(today());
+const lowOn = () => D().meta['plan-day']?.low === iso(today());
+
+// Open to-dos split into today's list (timed first, by time), the ones low battery holds back, and later days.
+function todayTodos() {
+  const t = iso(today()), low = lowOn(), open = [], rest = [], later = [];
+  itemsOf(PL.todo).forEach((i) => {
+    if (i.done) return;
+    if (i.day && i.day > t) later.push(i);
+    else if (low && !i.short && !mustToday(i)) rest.push(i);
+    else open.push(i);
+  });
+  const key = (i) => toMin(i.at) ?? 1e4;
+  open.sort((a, b) => key(a) - key(b));
+  later.sort((a, b) => a.day.localeCompare(b.day));
+  return { open, rest, later };
+}
+
+// What "I overslept" would do: push each timed to-do later; past 11 pm it moves to tomorrow unless due today.
+function oversleptPlan(min) {
+  const { open, rest } = todayTodos(), tm = iso(addDays(today(), 1));
+  return [...open, ...rest].filter((i) => toMin(i.at) != null).sort((a, b) => toMin(a.at) - toMin(b.at)).map((i) => {
+    const to = toMin(i.at) + min;
+    if (to > DAY_END && !mustToday(i)) return { id: i.id, text: i.text, from: i.at, tomorrow: true, set: { day: tm } };
+    return { id: i.id, text: i.text, from: i.at, to: toHM(Math.min(to, 23 * 60 + 59)), late: to > DAY_END, set: { at: toHM(Math.min(to, 23 * 60 + 59)) } };
+  });
 }
 
 // This week's items from the 2027 plan page, ticked through that page's own action.
@@ -786,20 +828,29 @@ function scheduleRows() {
 
 function todayCard(max) {
   const t = today();
-  const its = itemsOf(PL.todo);
-  const open = its.filter((i) => !i.done), done = its.filter((i) => i.done);
+  const { open, rest, later } = todayTodos(), low = lowOn();
+  const done = itemsOf(PL.todo).filter((i) => i.done);
   const shown = max ? open.slice(0, max) : open;
+  const undo = ui.undo?.day === iso(t);
   return `<section class="card today">
     <small class="kicker">${t.toLocaleDateString(undefined, { weekday: 'long' })}</small>
     <h3>${t.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</h3>
     <p class="muted small">${open.length ? `${open.length} thing${open.length > 1 ? 's' : ''} to do together` : 'Nothing on the to-do list'}</p>
+    <div class="day-modes">
+      <button class="pill ${low ? 'dark' : ''}" data-act="low-battery" aria-pressed="${low}">Low battery</button>
+      <button class="pill" data-act="overslept">I overslept</button>
+      ${undo ? `<button class="link small" data-act="overslept-undo">Undo</button>` : ''}</div>
+    ${low ? `<p class="small low-note">Low battery: short versions today. Deadlines today or earlier stay as they are.${rest.length ? ` ${rest.length} to-do${rest.length > 1 ? 's wait' : ' waits'} for tomorrow.` : ''}</p>` : ''}
     ${scheduleRows()}
-    <ul class="items mini">${shown.map(planRow).join('')}</ul>
+    <ul class="items mini">${shown.map((i) => planRow(i, { low })).join('')}</ul>
+    ${!max && rest.length ? `<button class="link small" data-act="show-done" data-id="low-rest">${ui.showDone['low-rest'] ? 'Hide' : 'Show'} waiting (${rest.length})</button>
+      <ul class="items mini low-rest">${ui.showDone['low-rest'] ? rest.map((i) => planRow(i)).join('') : ''}</ul>` : ''}
+    ${!max && later.length ? `<p class="kicker today-sub">Later</p><ul class="items mini">${later.map((i) => planRow(i, { later: true })).join('')}</ul>` : ''}
     ${weekPlanRows()}
     ${max && open.length > max ? `<button class="link small" data-act="tab" data-v="plan">${open.length - max} more →</button>` : ''}
     <form class="add-row" data-form="item" data-list="${PL.todo}"><input name="t" data-k="add-${PL.todo}${max ? '-h' : ''}" placeholder="Add a to-do…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
     ${!max && done.length ? `<button class="link small" data-act="show-done" data-id="${PL.todo}">${ui.showDone[PL.todo] ? 'Hide' : 'Show'} done (${done.length})</button>
-      <ul class="items mini">${ui.showDone[PL.todo] ? done.map(planRow).join('') : ''}</ul>
+      <ul class="items mini">${ui.showDone[PL.todo] ? done.map((i) => planRow(i)).join('') : ''}</ul>
       ${ui.showDone[PL.todo] ? `<button class="link small" data-act="todo-clear">Clear done</button>` : ''}` : ''}
   </section>`;
 }
@@ -922,7 +973,7 @@ function goalsCard() {
   return `<section class="card goals">
     <div class="proj-head"><span class="grow"><small class="kicker">For the two of us</small><b>2027 goals</b></span><span class="proj-count">${n} of ${its.length}</span></div>
     ${its.length ? `<div class="bar"><i style="width:${(n / its.length) * 100}%"></i></div>` : ''}
-    <ul class="items mini">${its.map(planRow).join('')}</ul>
+    <ul class="items mini">${its.map((i) => planRow(i)).join('')}</ul>
     <form class="add-row" data-form="item" data-list="${PL.goals}"><input name="t" data-k="add-${PL.goals}" placeholder="Visit a new country, save $1,000…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
   </section>`;
 }
@@ -932,7 +983,7 @@ function viewPlan() {
   const projects = [...itemsOf(PL.projects), ...itemsOf(PL.ideas).filter((i) => stageOf(i) === 'doing' && (i.steps || []).length)];
   const sec = PLAN_SECS.some(([v]) => v === ui.planSec) ? ui.planSec : 'today';
   const count = {
-    today: itemsOf(PL.todo).filter((i) => !i.done).length,
+    today: todayTodos().open.length,
     projects: projects.length,
     ideas: itemsOf(PL.ideas).filter((i) => !['done', 'shelf'].includes(stageOf(i))).length,
     goals: itemsOf(PL.goals).filter((i) => !i.done).length,
@@ -1392,6 +1443,15 @@ function sheetHTML() {
         <select class="field" ${a} data-field="area" data-k="it-area-${s.id}"><option value="">Anywhere / at home</option>${Object.entries(CITIES).map(([c, cc]) => `<optgroup label="${cc.name}">${AREAS.filter((x) => x.city === c).map((x) => `<option ${it.area === x.name ? 'selected' : ''}>${x.name}</option>`).join('')}</optgroup>`).join('')}</select>
         <label class="lbl">How much did it cost? (counts toward this month's budget)</label>
         <input class="field" ${a} data-field="spent" data-k="it-spent-${s.id}" inputmode="decimal" value="${esc(it.spent)}" placeholder="$ 0">` : ''}
+        ${it.list === PL.todo ? `
+        <div class="todo-when">
+          <label><span class="lbl">Time</span><input type="time" class="field" ${a} data-field="at" data-k="it-at-${s.id}" value="${esc(it.at)}"></label>
+          <label><span class="lbl">Deadline</span><input type="date" class="field" ${a} data-field="due" data-k="it-due-${s.id}" value="${esc(it.due)}"></label>
+        </div>
+        <label class="lbl">Planned for (empty means any day)</label>
+        <input type="date" class="field" ${a} data-field="day" data-k="it-day-${s.id}" value="${esc(it.day)}">
+        <label class="lbl">Short version, for low-battery days</label>
+        <input class="field" ${a} data-field="short" data-k="it-short-${s.id}" value="${esc(it.short)}" placeholder="Gym 1 hour → walk 15 minutes">` : ''}
         ${it.list === PL.ideas ? `
         <label class="lbl">Stage</label>
         <div class="chip-row in-sheet">${STAGES.map(([v, l]) => `<button class="pill ${stageOf(it) === v ? 'dark' : ''}" data-act="idea-stage" data-id="${s.id}" data-v="${v}">${l}</button>`).join('')}</div>
@@ -1475,6 +1535,16 @@ function sheetHTML() {
         <label class="lbl">Name</label><input class="field" data-bind="list" data-id="${s.id}" data-field="name" data-k="le-${s.id}" value="${esc(l.name)}">
         <label class="lbl">Emoji</label>${emojiRow('list-emoji', s.id, l.emoji)}
         <button class="btn danger wide" data-act="list-del" data-id="${s.id}">Delete this list</button>`;
+    }
+
+    case 'overslept': {
+      const h = s.h || 1, plan = oversleptPlan(h * 60), n = plan.length;
+      return top('I <em>overslept</em>') + `
+        <p class="muted small">How late is the day starting? Timed to-dos move later by that much. Anything that would end up after 11 pm moves to tomorrow, unless its deadline is today or earlier. To-dos without a time stay as they are.</p>
+        <div class="day-modes">${[1, 2, 3, 4].map((x) => `<button class="pill ${h === x ? 'dark' : ''}" data-act="overslept-h" data-v="${x}">${x} h late</button>`).join('')}</div>
+        ${n ? `<ul class="sched shift">${plan.map((p) => `<li><time>${esc(showHM(p.from))}</time><span>${esc(p.text)}<small>${p.tomorrow ? `Tomorrow at ${esc(showHM(p.from))}` : `Now ${esc(showHM(p.to))}${p.late ? ' · deadline today, kept' : ''}`}</small></span></li>`).join('')}</ul>
+          <button class="btn wide" data-act="overslept-go">Reschedule ${n} to-do${n > 1 ? 's' : ''}</button>`
+        : `<p class="muted small center">No timed to-dos today. Give a to-do a time from its edit sheet.</p>`}`;
     }
 
     case 'event': {
@@ -1782,6 +1852,29 @@ document.addEventListener('click', (e) => {
       break;
     }
     case 'plan-item-del': store.remove('items', id); toast('Deleted'); break;
+    case 'low-battery': {
+      const on = !lowOn();
+      store.set('meta', 'plan-day', { low: on ? iso(today()) : '' });
+      toast(on ? 'Low battery on for today' : 'Low battery off');
+      break;
+    }
+    case 'overslept': setUI({ sheet: { type: 'overslept', h: 1 } }); break;
+    case 'overslept-h': setUI({ sheet: { ...ui.sheet, h: +v } }); break;
+    case 'overslept-go': {
+      const plan = oversleptPlan((ui.sheet.h || 1) * 60);
+      ui.undo = { day: iso(today()), prev: plan.map((p) => ({ id: p.id, at: D().items[p.id]?.at || '', day: D().items[p.id]?.day || '' })) };
+      plan.forEach((p) => store.set('items', p.id, p.set));
+      const moved = plan.filter((p) => p.tomorrow).length;
+      toast(moved ? `Rescheduled · ${moved} moved to tomorrow` : 'Rescheduled');
+      setUI({ sheet: null });
+      break;
+    }
+    case 'overslept-undo': {
+      (ui.undo?.prev || []).forEach((p) => store.set('items', p.id, { at: p.at, day: p.day }));
+      toast('Plan restored');
+      setUI({ undo: null });
+      break;
+    }
     case 'todo-clear': itemsOf(PL.todo).filter((x) => x.done).forEach((x) => store.remove('items', x.id)); break;
     case 'idea-move': store.set('items', id, { stage: v, done: v === 'done', doneAt: v === 'done' ? Date.now() : null }); break;
     case 'board-stage': setUI({ stage: v }); break;

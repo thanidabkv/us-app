@@ -847,3 +847,14 @@ body.snowy #snow { display: block; }
 .sched small { display: block; font-weight: 400; opacity: .7; }
 @media (min-width: 900px) { .side-foot { flex: 0 0 auto; overflow: visible; margin: auto 0 10px; padding-top: 10px; border-top: 1px solid var(--line); } .side-foot + .side-add { margin-top: 0; } }
 .menu-foot { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* Today: low battery and I overslept */
+.day-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.day-modes .pill { padding: 8px 14px; font-size: 14px; }
+.low-note { margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--butter); }
+.low-rest .item-body { opacity: .7; }
+.todo-at { font-style: normal; font-weight: 800; font-size: 13px; margin-right: 6px; }
+.todo-when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.todo-when label { display: block; min-width: 0; }
+.todo-when .field { width: 100%; min-width: 0; }
+.sched.shift { margin-top: 14px; }
