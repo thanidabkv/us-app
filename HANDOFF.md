@@ -37,9 +37,10 @@ In GitHub Desktop: write a summary, click **Commit to main**, then click **Push 
 | `art.js` | Mochi's drawing: picture plus doodle faces (`doodleFace`), outfits (`OUTFIT_ART`), props like the heart/confetti/banana hat (`propSVG`), the hug card (`kissSVG`), food icons |
 | `store.js` | Saving and Firebase sync |
 | `gacha.js` | Date gacha: Syracuse + NYC neighbourhoods, travel times, the picker. It is switched off (Home shows Roll a date instead; `gachaOn` in app.js). To try it early on one phone, run `localStorage.setItem('us:gacha-preview', 1)` in the console |
-| `styles.css` | Look and theme (yellow theme for Lumi = `[data-theme="p1"]`) |
+| `styles.css` | Look and theme (yellow theme for Lumi = `[data-theme="p1"]`). Motion (tab pill, tick pop, sheet close, press feedback) is at the end, adapted from open-ui examples 1975833472, 1548189896 and 1316930259 (MIT, github.com/21ar/open-ui) |
 | `stickers.js`, `map.js` | Stickers and map |
 | `planner/` | Pages moved from the 2027 planner hub (2027 plan, Skills, Languages). Each module renders from Firestore meta docs `h27-*`; the content is imported once from Settings → Import from hub and is never in this repo. Social moved to its own Claude artifact; Odyssey was removed; Side hustle became a one-page Claude artifact and a Plan project. `workout.js` is the exception: a generic shared 3-day plan kept in the file itself, with gym, dumbbell and bodyweight versions and weekly sets per muscle |
+| What to post | Settings → Import posting plan reads `posting-plan.json` from Idea Dump (`type: "us-posting-plan"`). Saved in meta doc `posting` as one JSON text field with `owner`; the card on Today and the posts on the week view show only on the owner's phone. The plan lives in Firestore, never in this repo |
 | `lang/` | Language course lessons (generic learning material) |
 | `sw.js`, `manifest.json`, `icons/` | Installable-app bits |
 | `assets/` | Mochi sprites (`mochi-px`, `mochi2-px`, `hug2-px`) and food sprites (`food-*.webp`) |

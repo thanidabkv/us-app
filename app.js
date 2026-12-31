@@ -277,7 +277,7 @@ function appHTML() {
   const [title, view] = views[ui.tab] || views.home;
   const navBtn = ([id, label, icon]) => id === 'book' && bookLocked()
     ? `<button class="nav-locked" data-act="teaser" aria-label="Surprise">${st('lock')}</button>`
-    : `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-v="${id}" aria-label="${label}">${icon}</button>`;
+    : `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-v="${id}" aria-label="${label}"${ui.tab === id ? ' aria-current="page"' : ''}>${icon}</button>`;
   const sideBtn = ([id, label, icon]) => (id === 'book' && bookLocked()) || (id === 'coupons' && couponsLocked()) ? ''
     : `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-v="${id}">${icon}<span>${label}</span>${id === 'tot' && totPending() ? '<i class="dot"></i>' : ''}</button>`;
   return `
@@ -298,7 +298,8 @@ function appHTML() {
       <button class="icon-btn menu-btn" data-act="menu" aria-label="All pages">${I.menu}</button>
     </header>
     <main data-k="view-${ui.tab}">${view()}</main>
-    <nav class="tabs">
+    <nav class="tabs" style="--a:${Math.max(0, TABS.findIndex((t) => t[0] === ui.tab))};--b:${TABS.findIndex((t) => t[0] === ui.tab) >= 2 ? 1 : 0}">
+      <i class="tab-pill ${TABS.some((t) => t[0] === ui.tab) ? '' : 'off'}" aria-hidden="true"></i>
       ${TABS.slice(0, 2).map(navBtn).join('')}
       <button class="fab" data-act="quick" aria-label="Add something">${I.plus}</button>
       ${TABS.slice(2).map(navBtn).join('')}
@@ -389,6 +390,8 @@ function viewHome() {
     </div>
 
     ${todayCard(5)}
+
+    ${postCard()}
 
     ${totCard(true)}
 
@@ -880,6 +883,72 @@ const calOn = (d) => cal.occ.filter((o) => onDate(o, d));
 const hm = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const calTime = (o) => o.allDay ? 'All day' : hm(o.start);
 
+// ── What to post ────────────────────────────────────────────
+// A posting plan exported from Idea Dump ("Download plan for Us app"). Saved in meta doc 'posting' as one
+// JSON text field and shown only on the phone of the person who imported it.
+const POST_STATUS = { idea: 'Idea', scripted: 'Scripted', filmed: 'Filmed', edited: 'Edited', posted: 'Posted' };
+const postCache = { src: null, v: null };
+function postingPlan() {
+  const m = D().meta.posting;
+  if (!m || m.owner !== ui.me || typeof m.json !== 'string') return null;
+  if (postCache.src !== m.json) { try { postCache.v = JSON.parse(m.json); } catch { postCache.v = null; } postCache.src = m.json; }
+  return postCache.v;
+}
+const myPosts = () => (postingPlan()?.posts || []).filter((x) => x && x.id);
+function postRow(x) {
+  const st_ = POST_STATUS[x.status] ? x.status : 'idea';
+  return `<li><button class="post-row" data-act="post-open" data-id="${esc(x.id)}">
+    <span class="post-top"><b>${esc(x.title || 'Untitled post')}</b><span class="post-st s-${st_}">${POST_STATUS[st_]}</span></span>
+    ${x.hook ? `<span class="post-hook">${esc(x.hook)}</span>` : ''}
+    <span class="post-meta">${x.date ? `<span>${esc(fmt(parse(x.date)))}</span>` : ''}${x.style ? `<span>${esc(x.style)}</span>` : ''}</span>
+  </button></li>`;
+}
+function postCard() {
+  const plan = postingPlan();
+  if (!plan) return '';
+  const t = today(), ti = iso(t);
+  const posts = myPosts();
+  const todays = posts.filter((x) => x.date === ti);
+  const next = posts.filter((x) => x.date && x.date > ti && x.status !== 'posted').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  const mon = addDays(t, -((t.getDay() + 6) % 7)), sun = addDays(mon, 6);
+  const wk = posts.filter((x) => x.date && x.date >= iso(mon) && x.date <= iso(sun)).length;
+  const per = +plan.profile?.perWeek || 0;
+  return `<section class="card post-card">
+    <small class="kicker">What to post</small>
+    <p class="muted small post-week">This week: ${wk}${per ? ` of ${per}` : ''} planned</p>
+    ${todays.length ? `<p class="kicker today-sub">Today</p><ul class="post-list">${todays.map(postRow).join('')}</ul>` : '<p class="small">Nothing planned to post today.</p>'}
+    ${next.length ? `<p class="kicker today-sub">Coming up</p><ul class="post-list">${next.map(postRow).join('')}</ul>` : ''}
+  </section>`;
+}
+function postSheet(id, top) {
+  const x = myPosts().find((p) => p.id === id);
+  if (!x) return null;
+  const st_ = POST_STATUS[x.status] ? x.status : 'idea';
+  const block = (label, v) => v ? `<label class="lbl">${label}</label><p class="post-text">${esc(v)}</p>` : '';
+  return top(esc(x.title || 'Post')) + `
+    <p class="post-meta"><span class="post-st s-${st_}">${POST_STATUS[st_]}</span>${x.date ? `<span>${esc(fmt(parse(x.date), true))}</span>` : ''}${x.style ? `<span>${esc(x.style)}</span>` : ''}${x.topic ? `<span>${esc(x.topic)}</span>` : ''}</p>
+    ${block('Hook', x.hook)}
+    ${x.caption ? `<label class="lbl">Caption</label><p class="post-text">${esc(x.caption)}</p><button class="btn soft wide" data-act="post-copy" data-id="${esc(x.id)}">Copy caption</button>` : ''}
+    ${block('Script', x.script)}
+    ${(x.trialHooks || []).length ? `<label class="lbl">Other hooks to try</label><ol class="post-hooks">${x.trialHooks.map((h) => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}`;
+}
+function postingSettings() {
+  const m = D().meta.posting;
+  const mine = m?.owner === ui.me && postingPlan();
+  return `<label class="lbl">Posting plan</label>
+    <label class="btn soft wide import-btn">${mine ? 'Import a new plan' : 'Import posting plan'}<input type="file" accept=".json,application/json" data-import-posting hidden></label>
+    <p class="muted small">${mine ? `${myPosts().length} posts, imported ${new Date(m.importedAt).toLocaleDateString()}. A new import replaces this plan.` : 'Pick posting-plan.json from Idea Dump. The What to post card shows only on this person’s phone.'}</p>`;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    (document.querySelector('#sheet[open]') || document.body).appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ }
+    ta.remove(); return ok;
+  }
+}
+
 // What happens on day d: special days (yearly or one-off), dated plans, the next visit, D+100 milestones.
 function onDay(d) {
   const out = [];
@@ -893,6 +962,7 @@ function onDay(d) {
   const a = annivStart();
   if (a) { const n = daysBetween(a, d) + 1; if (n > 0 && n % 100 === 0) out.push({ act: '', label: `D+${n}`, emoji: 'party' }); }
   calOn(d).forEach((o) => out.push({ cal: true, label: o.title, time: o.allDay ? '' : hm(o.start) }));
+  myPosts().filter((x) => x.date === iso(d)).forEach((x) => out.push({ act: 'post-open', id: x.id, label: x.title || 'Post', emoji: 'film', post: true }));
   return out;
 }
 
@@ -916,7 +986,7 @@ function weekCard() {
         <div class="wd-evs">${evs.map((x) => x.cal
           ? `<span class="wd-ev cal" title="${esc((x.time ? x.time + ' ' : '') + x.label)}"><i>${esc(x.time || '•')}</i><span>${esc(x.label)}</span></span>`
           : x.act
-          ? `<button class="wd-ev ${x.plan ? 'plan' : ''}" data-act="${x.act}" data-id="${x.id || ''}">${st(x.emoji || 'heart')}<span>${esc(x.label)}</span></button>`
+          ? `<button class="wd-ev ${x.plan ? 'plan' : ''} ${x.post ? 'post' : ''}" data-act="${x.act}" data-id="${x.id || ''}">${st(x.emoji || 'heart')}<span>${esc(x.label)}</span></button>`
           : `<span class="wd-ev">${st(x.emoji)}<span>${esc(x.label)}</span></span>`).join('')}
           <button class="wd-add" data-act="new-plan" data-v="${iso(d)}" aria-label="Add a plan">＋</button></div>
       </div>`;
@@ -991,7 +1061,7 @@ function viewPlan() {
   const body = {
     today: () => `<div class="plan-today">
       <div class="plan-week">${weekCard()}</div>
-      <div>${todayCard(0)}</div></div>`,
+      <div>${todayCard(0)}${postCard()}</div></div>`,
     projects: () => `<p class="muted small">Your projects, plus ideas marked Doing that have steps.</p>
       <div class="plan-cards">${projects.map(projectCard).join('')}</div>
       <form class="add-row" data-form="item" data-list="${PL.projects}"><input name="t" data-k="add-${PL.projects}" placeholder="New project: trip, move, gift…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>`,
@@ -1414,6 +1484,7 @@ function sheetHTML() {
       <label class="lbl">2027 planner hub</label>
       <label class="btn soft wide import-btn">${D().meta.h27?.importedAt ? 'Import again' : 'Import from hub'}<input type="file" accept=".json,application/json" data-import-hub hidden></label>
       <p class="muted small">${D().meta.h27?.importedAt ? `Imported ${new Date(D().meta.h27.importedAt).toLocaleDateString()}. Importing again updates the same entries.` : 'Pick us-import.json from your computer. It is saved to your shared space, not to the app’s code.'}</p>
+      ${postingSettings()}
       <label class="lbl">iPhone calendar</label>
       <div class="stack">
         <input class="field" data-bind="meta" data-id="calendar" data-field="relay" data-k="cal-relay" value="${esc(calCfg().relay || '')}" placeholder="Relay address (https://us-calendar….workers.dev)" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -1489,6 +1560,7 @@ function sheetHTML() {
         <nav class="menu-list menu-foot"><button class="menu-row" data-act="settings">${I.gear}<span>Settings</span></button></nav>`;
     }
     case 'hub': { const m = HUB.find((x) => x.page.id === s.page); return m?.sheet ? m.sheet(s, hubCtx(), top) : null; }
+    case 'post': return postSheet(s.id, top);
 
     case 'drawings': return top('Our <em>drawings</em>') + `<div class="draw-grid">${drawings().map((d) => `<figure>
         <img src="${d.img}" alt="">
@@ -1637,12 +1709,36 @@ function render() {
   const html = ui.sheet ? sheetHTML() : null;
   if (html == null) {
     if (ui.sheet) ui.sheet = null;
-    if (dlg.open) dlg.close();
+    if (dlg.open) closeDialog(dlg);
     return;
   }
+  dlg.classList.remove('closing');
   patch($('#sheet-body'), html);
   if (!dlg.open) dlg.showModal();
 }
+
+// ── motion (ideas from open-ui, MIT: github.com/21ar/open-ui) ──
+// Sheet: slides down and the backdrop fades before it closes (ref 1316930259, Plasma detail sheet).
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function closeDialog(dlg) {
+  if (calm()) { dlg.close(); return; }
+  if (dlg.classList.contains('closing')) return;
+  dlg.classList.add('closing');
+  setTimeout(() => { if (dlg.classList.contains('closing')) { dlg.classList.remove('closing'); if (!ui.sheet) dlg.close(); } }, 190);
+}
+// Ticking something off: the circle springs and fills (ref 1548189896, Google to-do check).
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('.check');
+  if (!c || calm() || c.dataset.act === 'toggle') return;
+  const sel = ['act', 'id', 'i', 'v', 'f'].filter((k) => c.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(c.dataset[k])}"]`).join('');
+  if (!sel) return;
+  setTimeout(() => {
+    const n = document.querySelector(`.check${sel}`) || c;
+    if (!/✓/.test(n.textContent) && n.getAttribute('aria-pressed') !== 'true') return;
+    n.classList.remove('just'); void n.offsetWidth; n.classList.add('just');
+    n.addEventListener('animationend', () => n.classList.remove('just'), { once: true });
+  }, 30);
+}, true);
 
 let toastTimer;
 function toast(msg) {
@@ -1704,6 +1800,8 @@ document.addEventListener('click', (e) => {
   switch (act) {
     case 'tab': setUI({ tab: v, list: null }); window.scrollTo(0, 0); break;
     case 'settings': setUI({ sheet: { type: 'settings' } }); break;
+    case 'post-open': setUI({ sheet: { type: 'post', id } }); break;
+    case 'post-copy': { const x = myPosts().find((p) => p.id === id); if (x?.caption) copyText(x.caption).then((ok) => toast(ok ? 'Caption copied' : "Couldn't copy")); break; }
     case 'cal-refresh': loadCal(true); render(); break;
     case 'menu': setUI({ sheet: { type: 'menu' } }); break;
     case 'menu-go': setUI({ sheet: null, tab: v, list: null }); window.scrollTo(0, 0); break;
@@ -1735,7 +1833,16 @@ document.addEventListener('click', (e) => {
         setUI({ sheet: null, list: null });
       }
       break;
-    case 'toggle': { const it = D().items[id]; store.set('items', id, { done: !it.done, doneAt: it.done ? null : Date.now() }); break; }
+    case 'toggle': {
+      const it = D().items[id];
+      const commit = () => store.set('items', id, { done: !it.done, doneAt: it.done ? null : Date.now() });
+      // Let the tick land before a done to-do leaves the list.
+      if (!it.done && !calm() && t.classList.contains('check')) {
+        t.textContent = '✓'; t.closest('.item')?.classList.add('is-done'); t.classList.add('just');
+        setTimeout(commit, 420);
+      } else commit();
+      break;
+    }
     case 'item': setUI({ sheet: { type: 'item', id } }); break;
     case 'item-del': if (confirm('Delete this?')) { store.remove('items', id); setUI({ sheet: null }); } break;
     case 'show-done': ui.showDone[id] = !ui.showDone[id]; render(); break;
@@ -2169,6 +2276,27 @@ document.addEventListener('input', (e) => {
   if (!el.dataset.bind || el.type === 'checkbox' || el.type === 'date' || el.tagName === 'SELECT') return;
   clearTimeout(timers[el.dataset.k]);
   timers[el.dataset.k] = setTimeout(() => save(el), 500);
+});
+
+// Posting plan from Idea Dump: replaces the stored plan; shown only to whoever imported it.
+document.addEventListener('change', async (e) => {
+  const inp = e.target;
+  if (!inp.matches?.('[data-import-posting]') || !inp.files?.[0]) return;
+  let data;
+  try { data = JSON.parse(await inp.files[0].text()); } catch { data = null; }
+  inp.value = '';
+  if (!data || data.type !== 'us-posting-plan' || !Array.isArray(data.posts)) { toast("That isn't a posting plan from Idea Dump"); return; }
+  const clean = {
+    profile: { perWeek: +data.profile?.perWeek || 0 },
+    posts: data.posts.filter((x) => x && x.id).map((x) => ({
+      id: String(x.id), title: String(x.title || ''), date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : '',
+      status: String(x.status || 'idea'), topic: String(x.topic || ''), hook: String(x.hook || ''), style: String(x.style || ''),
+      caption: String(x.caption || ''), script: String(x.script || ''), trialHooks: Array.isArray(x.trialHooks) ? x.trialHooks.map(String) : [],
+    })),
+  };
+  try { await store.set('meta', 'posting', { owner: ui.me, json: JSON.stringify(clean), importedAt: Date.now() }); }
+  catch (err) { toast(`Import stopped: ${err.message || err}`); return; }
+  toast(`Imported ${clean.posts.length} posts`);
 });
 
 // Photos: shrink on the phone so they fit the free database plan.

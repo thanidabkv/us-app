@@ -858,3 +858,68 @@ body.snowy #snow { display: block; }
 .todo-when label { display: block; min-width: 0; }
 .todo-when .field { width: 100%; min-width: 0; }
 .sched.shift { margin-top: 14px; }
+
+/* ── motion ───────────────────────────────────────────────
+   Motion ideas adapted from open-ui (MIT, github.com/21ar/open-ui); no assets copied:
+   1975833472 Family bottom navigation: a pill glides between tabs with a spring and settles.
+   1548189896 Google to-do check: the check springs up and fills when ticked.
+   1316930259 Plasma detail sheet: the sheet rises with a small spring while the backdrop fades;
+              here it also slides back down before it closes.
+   Everything is switched off by the reduced-motion rule above. */
+:root { --spring: cubic-bezier(.34, 1.45, .55, 1); }
+
+/* 1. tab bar pill */
+.tabs .tab-pill {
+  position: absolute; top: 7px; height: 48px; border-radius: 999px; pointer-events: none;
+  width: calc((100% - 90px) / 4);
+  left: calc(7px + var(--a) * (100% - 90px) / 4 + var(--b) * 76px);
+  background: var(--on-solid); opacity: .16;
+  transition: left .42s var(--spring), opacity .2s;
+}
+.tabs .tab-pill.off { opacity: 0; }
+.tabs button.on::after { display: none; }
+.tabs button svg { transition: transform .3s var(--spring); }
+.tabs button.on svg { animation: tab-pop .4s var(--spring); }
+@keyframes tab-pop { 0% { transform: scale(.82); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+/* 2. press feedback: things shrink a touch under the finger and spring back */
+.btn, .pill, .chip, .icon-btn, .seg button, .check, .tabs button:not(.fab), .menu-row, .side-nav button, .wd-ev, .hub-tile {
+  transition: transform .18s var(--spring), background-color .2s, color .2s;
+}
+.btn:active, .pill:active, .chip:active, .icon-btn:active, .seg button:active, .menu-row:active, .side-nav button:active, .wd-ev:active, .hub-tile:active { transform: scale(.95); transition-duration: .08s; }
+.check:active { transform: scale(.85); transition-duration: .08s; }
+.tabs button:not(.fab):active { transform: scale(.9); transition-duration: .08s; }
+
+/* 3. ticking off */
+.check.just { animation: check-pop .45s var(--spring); }
+@keyframes check-pop {
+  0% { transform: scale(.7); box-shadow: 0 0 0 0 color-mix(in srgb, var(--burg) 35%, transparent); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); box-shadow: 0 0 0 10px transparent; }
+}
+.item > .item-body > span:first-child { transition: color .25s, opacity .25s; }
+
+/* 4. sheet */
+dialog#sheet[open]::backdrop { animation: fade-in .25s ease-out; }
+dialog#sheet.closing { animation: sink .19s ease-in forwards; }
+dialog#sheet.closing::backdrop { animation: fade-out .19s ease-in forwards; }
+@keyframes sink { to { transform: translateY(70px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* What to post (posting plan from Idea Dump) */
+.post-card .post-week { margin: 2px 0 10px; }
+.post-list { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 8px; }
+.post-row { display: grid; gap: 4px; width: 100%; padding: 12px 14px; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; }
+.post-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.post-top b { min-width: 0; overflow-wrap: anywhere; }
+.post-hook { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.post-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700; }
+.post-meta > span { padding: 2px 9px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; }
+.post-st { flex: none; padding: 2px 9px; font-size: 12px; font-weight: 800; border-radius: 999px; background: var(--latte); color: var(--burg); }
+.post-st.s-scripted { background: var(--butter); }
+.post-st.s-filmed, .post-st.s-edited { background: var(--blue); }
+.post-st.s-posted { background: var(--solid); color: var(--on-solid); }
+.post-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 10px; padding: 12px 14px; background: var(--bg); border-radius: 16px; }
+.post-hooks { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.wd-ev.post { background: var(--latte); }
