@@ -1,0 +1,60 @@
+/* meals page */
+.ml .ml-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ml .ml-head h3 { margin: 0 0 10px; }
+.ml .ml-art { width: 100%; height: 100%; display: block; }
+
+.ml .ml-basket { position: relative; height: 220px; overflow: hidden; touch-action: none;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(139, 94, 69, .08) 22px 24px), #F6E3B4;
+  border: 2.5px solid #8B5E45; border-top-width: 0; border-radius: 6px 6px 34px 34px; box-shadow: inset 0 -10px 0 rgba(139, 94, 69, .12); }
+.ml .ml-body { position: absolute; left: 0; top: 0; width: 52px; height: 52px; padding: 3px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(67, 48, 46, .18); cursor: grab; will-change: transform; user-select: none; }
+.ml .ml-body:active { cursor: grabbing; }
+.ml .ml-hint { margin: 10px 2px 0; }
+
+.ml .ml-group { margin: 14px 2px 6px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--muted); }
+.ml .ml-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.ml .ml-item { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); transition: transform .18s var(--spring, ease); }
+.ml .ml-item .ml-art { width: 40px; height: 40px; }
+.ml .ml-item:active { transform: scale(.92); }
+.ml .ml-item.in { background: var(--blue); border-color: transparent; }
+
+.ml .ml-recipes { margin: 0; padding: 0; list-style: none; }
+.ml .ml-recipe { border-top: 1px solid var(--line); }
+.ml .ml-recipe:first-child { border-top: 0; }
+.ml .ml-r-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; text-align: left; }
+.ml .ml-r-arts { flex: none; display: flex; }
+.ml .ml-r-arts .ml-art { width: 30px; height: 30px; margin-left: -8px; padding: 2px; background: #fff; border-radius: 50%; border: 1px solid var(--line); }
+.ml .ml-r-arts .ml-art:first-child { margin-left: 0; }
+.ml .ml-r-arts .ml-art.miss { opacity: .3; filter: grayscale(1); }
+.ml .ml-r-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ml .ml-r-text small { color: var(--muted); font-weight: 600; }
+.ml .ml-recipe.full .ml-r-text small { color: var(--burg); }
+.ml .ml-r-body { padding: 0 0 14px; }
+.ml .ml-r-body ol { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 4px; }
+.ml .ml-r-body p { margin: 4px 0; }
+.ml .ml-r-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.ml .ml-plan-pick { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.ml .ml-plan-pick select { padding: 9px 12px; font: inherit; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: inherit; }
+
+.ml .ml-week-nav { display: flex; gap: 6px; }
+.ml .ml-week-nav .icon-btn { flex-basis: 34px; width: 34px; height: 34px; font-size: 18px; font-weight: 800; }
+.ml .ml-days { margin: 0; padding: 0; list-style: none; }
+.ml .ml-days li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid rgba(67, 48, 46, .1); }
+.ml .ml-days li:first-child { border-top: 0; }
+.ml .ml-days li.today .ml-dow { color: var(--burg); }
+.ml .ml-dow { flex: 0 0 44px; display: flex; flex-direction: column; font-size: 13px; font-weight: 800; line-height: 1.1; }
+.ml .ml-dow small { font-weight: 600; opacity: .7; }
+.ml .ml-day-r { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; }
+.ml .ml-day-r .ml-art { flex: none; width: 30px; height: 30px; }
+.ml .ml-day-r b { font-weight: 700; line-height: 1.25; }
+.ml .ml-day-empty { flex: 1; }
+
+.ml .ml-shop-list { margin: 0 0 6px; padding: 0; list-style: none; }
+.ml .ml-shop-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.ml .ml-shop-list .ml-art { flex: none; width: 30px; height: 30px; }
+.ml .ml-shop-list span { flex: 1; font-weight: 700; }
+
+@media (min-width: 900px) {
+  .ml .ml-cols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .ml .ml-side { position: sticky; top: 24px; }
+  .ml .ml-basket { height: 260px; }
+}
